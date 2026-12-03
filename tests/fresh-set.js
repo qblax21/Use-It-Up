@@ -1,0 +1,50 @@
+// Fresh held-out matching set, written 2026-12-03 BEFORE the matcher's normalization change and committed on its own.
+// Do not tune match.js on these cases: develop on the "normalization (dev set)" tests in tests/matching.html instead,
+// and score this set only to report old vs new (tests/fresh-set.html).
+//
+// [recipe ingredient (as an AI or recipe site writes it), pantry item (as a person types it), should it count as "have"?]
+const FRESH_SET = [
+  // should match: plurals, brand names, packaging notes, synonyms, a more specific pantry item
+  ['2 scallions, thinly sliced', 'Green onions', true],
+  ['spring onion', 'Green onions', true],
+  ['1 cup shredded cheddar', 'Cheddar cheese', true],
+  ['cheddar cheese', 'Tillamook sharp cheddar', true],
+  ['shredded cheese', 'Kraft Mexican blend shredded cheese', true],
+  ['tomatoes', 'Roma tomatoes', true],
+  ['potatoes', 'Russet potatoes', true],
+  ['2 large eggs, beaten', 'Brown eggs (dozen)', true],
+  ['ground turkey', 'Jennie-O ground turkey', true],
+  ['Greek yogurt', 'Chobani plain Greek yogurt', true],
+  ['black beans', 'Goya black beans (can)', true],
+  ['chickpeas', 'Garbanzo beans', true],
+  ['bell peppers', 'Red bell pepper', true],
+  ['zucchini', 'Courgettes', true],
+  ['cilantro', 'Fresh coriander', true],
+  ['parmesan', 'Parmigiano Reggiano', true],
+  ['mozzarella', 'Galbani fresh mozzarella', true],
+  ['heavy cream', 'Heavy whipping cream', true],
+  ['tortillas', 'Mission flour tortillas', true],
+  ['spaghetti', 'Barilla spaghetti', true],
+  ['ground beef', 'Lean ground beef 80/20', true],
+  ['garlic cloves', 'Garlic', true],
+  ['baby spinach', 'Spinach', true],
+  ['jalapeños', 'Jalapeno peppers', true],
+  ['romaine lettuce', 'Romaine hearts', true],
+  ['chicken stock', 'Chicken broth', true],
+  ['mushrooms', 'Cremini mushrooms', true],
+  // should NOT match: a different food that shares a word, or a look-alike spelling
+  ['peanut butter', 'Butter', false],
+  ['onion', 'Onion powder', false],
+  ['coconut milk', 'Milk', false],
+  ['sweet potato', 'Potatoes', false],
+  ['cream cheese', 'Cheddar cheese', false],
+  ['green beans', 'Black beans', false],
+  ['red onion', 'Green onions', false],
+  ['almond milk', 'Whole milk', false],
+  ['pepper jack cheese', 'Red bell pepper', false],
+  ['tomato paste', 'Tomatoes', false],
+  ['egg noodles', 'Eggs', false],
+  ['rice vinegar', 'Rice', false],
+  ['pears', 'Frozen peas', false],
+];
+if (typeof module !== 'undefined') module.exports = { FRESH_SET };
