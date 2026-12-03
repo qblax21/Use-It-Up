@@ -84,6 +84,8 @@ video{width:100%;border-radius:12px;background:#000}
 const KEY = 'useitup.items.v1', HKEY = 'useitup.hist.v1', CKEY = 'useitup.llm';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const FUZZY_KEY = 'useitup.fuzzy';   // this phone's "forgive small typos" matching option (match.js)
+setMatchOptions({ fuzzy: load(FUZZY_KEY, true) });
 let items = load(KEY, []), hist = load(HKEY, []);
 const TKEY = 'useitup.tomb', SKEY = 'useitup.sync';
 let tomb = load(TKEY, {});   // ids of deleted items -> time deleted (so a deletion on one phone reaches the others)
@@ -845,6 +847,7 @@ function viewMore() {
     <div class="row" style="margin-top:6px"><select id="rkind"><option value="alias">counts as</option><option value="not">is not</option></select></div>
     <label>Pantry item</label><input id="ritem" list="rnames" placeholder="e.g. Parmesan" autocapitalize="off"><datalist id="rnames">${[...new Set(items.map(i => i.name))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="row"><button class="b alt" id="radd">Add</button></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" id="rfuzzy" style="width:auto" ${load(FUZZY_KEY, true) ? 'checked' : ''}> Forgive one-letter typos in longer words (“zuchini” = zucchini)</label>
   </div>
   <div class="card"><b>AI helper (Ollama on your PC)</b>
     <p class="muted">Tailored recipes and shelf-life estimates run on your own computer — nothing leaves your network and there's no key. On the PC itself the default address works. On a phone, enter your PC's address (see the README).</p>
@@ -881,6 +884,7 @@ function viewMore() {
   $('radd').onclick = () => { const i = $('ring').value.trim(), t = $('ritem').value.trim();
     if (!i || !t || !addRule($('rkind').value, i, t)) { toast('Enter both an ingredient and a pantry item'); return; }
     $('ring').value = $('ritem').value = ''; paintRules(); };
+  $('rfuzzy').onchange = () => { put(FUZZY_KEY, $('rfuzzy').checked); setMatchOptions({ fuzzy: $('rfuzzy').checked }); };
   $('snew').onclick = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); $('scode').value = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''); };
   $('ssave').onclick = () => {
     const url = $('surl').value.trim(), code = $('scode').value.trim();

@@ -24,15 +24,15 @@ const results = [];
 function eq(title, got, want) { results.push({ title, ok: got === want, got, want }); }
 
 // ---- 3 example household rules (the feature under test) ----
-// 1. alias: "parmigiano" counts as the pantry's "Parmesan"
+// 1. alias: "grana padano" counts as the pantry's "Parmesan"
 {
   const pantry = [fresh('Parmesan')];
-  eq('alias 1: "parmigiano" without a rule is missing', checkIngredientIn('parmigiano', pantry, [], isFresh), 'missing');
-  const rules = [rule('alias', 'Parmigiano', 'Parmesan')];
-  eq('alias 1: "parmigiano" with the rule is in the pantry', checkIngredientIn('parmigiano', pantry, rules, isFresh), 'have');
-  eq('alias 1: rule ignores case and amounts ("1/2 cup grated Parmigiano")', checkIngredientIn('1/2 cup grated Parmigiano', pantry, rules, isFresh), 'have');
-  eq('alias 1: rule follows the item, not the exact name ("Parmesan cheese")', checkIngredientIn('parmigiano', [fresh('Parmesan cheese')], rules, isFresh), 'have');
-  eq('alias 1: an expired Parmesan shows as expired, not have', checkIngredientIn('parmigiano', [fresh('Parmesan', -2)], rules, isFresh), 'expired');
+  eq('alias 1: "grana padano" without a rule is missing', checkIngredientIn('grana padano', pantry, [], isFresh), 'missing');
+  const rules = [rule('alias', 'Grana Padano', 'Parmesan')];
+  eq('alias 1: "grana padano" with the rule is in the pantry', checkIngredientIn('grana padano', pantry, rules, isFresh), 'have');
+  eq('alias 1: rule ignores case and amounts ("1/2 cup grated Grana Padano")', checkIngredientIn('1/2 cup grated Grana Padano', pantry, rules, isFresh), 'have');
+  eq('alias 1: rule follows the item, not the exact name ("Parmesan cheese")', checkIngredientIn('grana padano', [fresh('Parmesan cheese')], rules, isFresh), 'have');
+  eq('alias 1: an expired Parmesan shows as expired, not have', checkIngredientIn('grana padano', [fresh('Parmesan', -2)], rules, isFresh), 'expired');
 }
 // 2. exclusion: "pepper" in a recipe means the spice, not the pantry's "Bell pepper"
 {
@@ -44,15 +44,15 @@ function eq(title, got, want) { results.push({ title, ok: got === want, got, wan
   eq('not 2: "bell pepper" itself still matches', checkIngredientIn('1 bell pepper, sliced', pantry, rules, isFresh), 'have');
   eq('not 2: no look-alike hint for the excluded item', nearItemIn('pepper', pantry, rules, isFresh), null);
 }
-// 3. alias across different words: "spring onions" counts as "Green onions"
+// 3. alias across different words: "salad onions" counts as "Green onions"
 {
   const pantry = [fresh('Green onions')];
-  eq('alias 3: "spring onions" without a rule is only similar', checkIngredientIn('spring onions', pantry, [], isFresh), 'similar');
-  const rules = [rule('alias', 'spring onions', 'Green onions')];
-  eq('alias 3: with the rule, "spring onions" is in the pantry', checkIngredientIn('spring onions', pantry, rules, isFresh), 'have');
-  eq('alias 3: singular "spring onion" uses the same rule', checkIngredientIn('spring onion', pantry, rules, isFresh), 'have');
+  eq('alias 3: "salad onions" without a rule is only similar', checkIngredientIn('salad onions', pantry, [], isFresh), 'similar');
+  const rules = [rule('alias', 'salad onions', 'Green onions')];
+  eq('alias 3: with the rule, "salad onions" is in the pantry', checkIngredientIn('salad onions', pantry, rules, isFresh), 'have');
+  eq('alias 3: singular "salad onion" uses the same rule', checkIngredientIn('salad onion', pantry, rules, isFresh), 'have');
   eq('alias 3: the rule doesn\'t leak to other onions ("red onion")', checkIngredientIn('red onion', pantry, rules, isFresh), 'similar');
-  eq('alias 3: no matching pantry item -> still missing', checkIngredientIn('spring onions', [fresh('Rice')], rules, isFresh), 'missing');
+  eq('alias 3: no matching pantry item -> still missing', checkIngredientIn('salad onions', [fresh('Rice')], rules, isFresh), 'missing');
 }
 
 // ---- existing matching behaviour (regression checks) ----
@@ -63,6 +63,55 @@ eq('base: scallions = green onion (built-in synonym)', checkIngredientIn('scalli
 eq('base: "[cooked leftover]" tag from the AI is ignored', checkIngredientIn('roast chicken [cooked leftover]', [fresh('Leftovers: roast chicken')], [], isFresh), 'have');
 eq('base: "Ground beef: 0 days left" from the AI is ignored', checkIngredientIn('Ground beef: 0 days left', [fresh('Ground beef', 0)], [], isFresh), 'have');
 eq('base: salt is a staple', checkIngredientIn('salt', [], [], isFresh), 'staple');
+
+// ---- normalization (dev set: develop on these, never on tests/fresh-set.js) ----
+{
+  const st = (ing, item) => checkIngredientIn(ing, [fresh(item)], [], isFresh);
+  // accents
+  eq('norm: "crème fraîche" = Creme fraiche (accents folded)', st('crème fraîche', 'Creme fraiche'), 'have');
+  eq('norm: "jalapeño" = Jalapenos', st('1 jalapeño, seeded', 'Jalapenos'), 'have');
+  // synonyms
+  eq('norm: "spring onions" = Scallions (both are green onion)', st('spring onions', 'Scallions'), 'have');
+  eq('norm: "prawns" = Shrimp', st('prawns', 'Frozen shrimp'), 'have');
+  eq('norm: "rocket" = Arugula', st('rocket', 'Baby arugula'), 'have');
+  eq('norm: "beef mince" = Ground beef', st('500 g beef mince', 'Ground beef'), 'have');
+  eq('norm: "parmigiano reggiano" = Parmesan', st('grated parmigiano reggiano', 'Parmesan'), 'have');
+  // a specific pantry item counts as its category (only as the item's main word)
+  eq('norm: "cheese" is covered by Feta', st('cheese', 'Feta'), 'have');
+  eq('norm: "mozzarella cheese" is covered by "Galbani mozzarella"', st('mozzarella cheese', 'Galbani mozzarella'), 'have');
+  eq('norm: "goat cheese" is not Feta', st('goat cheese', 'Feta'), 'missing');
+  eq('norm: "pasta" is covered by "De Cecco linguine"', st('pasta', 'De Cecco linguine'), 'have');
+  eq('norm: "lettuce" is covered by Iceberg', st('lettuce', 'Iceberg'), 'have');
+  eq('norm: "rice" is not "Jasmine tea" (jasmine only counts as rice as the main word)', st('rice', 'Jasmine tea'), 'missing');
+  eq('norm: "cheese" is not "Swiss chard"', st('cheese', 'Swiss chard'), 'missing');
+  // two-word foods that aren't a kind of their last word
+  eq('norm: "cheese" is not Cream cheese', st('cheese', 'Cream cheese'), 'missing');
+  eq('norm: "cream cheese" is not Gouda', st('cream cheese', 'Gouda'), 'missing');
+  eq('norm: "cream cheese" = Philadelphia cream cheese', st('cream cheese', 'Philadelphia cream cheese'), 'have');
+  // a form word that only modifies the item's main word
+  eq('norm: "tortillas" = a brand of flour tortillas', st('tortillas', 'Old El Paso flour tortillas'), 'have');
+  eq('norm: "flour" is still not Flour tortillas', st('flour', 'Flour tortillas'), 'similar');
+  eq('norm: "chicken" is still not Chicken bouillon cubes', st('chicken', 'Chicken bouillon cubes'), 'similar');
+  eq('norm: "tomato" is still not Tomato sauce', st('tomatoes', 'Hunt\'s tomato sauce'), 'similar');
+  eq('norm: "corn tortillas" is not Flour tortillas', st('corn tortillas', 'Flour tortillas'), 'similar');
+  // fuzzy (optional): one-letter typos in words of 5+ letters
+  eq('fuzzy: "zuchini" = Zucchini', st('zuchini', 'Zucchini'), 'have');
+  eq('fuzzy: "brocoli" = Broccoli', st('brocoli florets', 'Broccoli'), 'have');
+  eq('fuzzy: short words are exact ("beet" is not Beef)', st('beet', 'Beef'), 'missing');
+  eq('fuzzy: "pasta" is not Tomato paste', st('pasta', 'Tomato paste'), 'missing');
+  eq('fuzzy: "lemon" is not Melon', st('lemon', 'Melon'), 'missing');
+  setMatchOptions({ fuzzy: false });
+  eq('fuzzy off: "zuchini" is missing', st('zuchini', 'Zucchini'), 'missing');
+  setMatchOptions({ fuzzy: true });
+  // household rules still win
+  eq('rules: a "not" rule still beats a built-in category ("cheese" is not my Feta)', checkIngredientIn('cheese', [fresh('Feta')], [rule('not', 'cheese', 'Feta')], isFresh), 'missing');
+  // rules saved before this change store the old normalized words; they must keep working
+  const legacyNot = { id: 'n', kind: 'not', ing: 'spring onion', item: 'green onion' };          // saved when "spring onion" was its own word
+  eq('rules: an old "not" rule saved as "spring onion" still applies', checkIngredientIn('spring onions', [fresh('Green onions')], [legacyNot], isFresh) === 'have', false);
+  const legacyAlias = { id: 'a', kind: 'alias', ing: 'seeded chili', item: 'jalapeno pepper', ingLabel: 'seeded chili', itemLabel: 'Jalapeño peppers' };   // "seeded" is now a prep word
+  eq('rules: an old alias whose words changed ("seeded chili") still applies', checkIngredientIn('2 seeded chilies', [fresh('Jalapeño peppers')], [legacyAlias], isFresh), 'have');
+  eq('rules: an alias still works across the new synonyms', checkIngredientIn('salad onion', [fresh('Scallions')], [rule('alias', 'salad onion', 'green onion')], isFresh), 'have');
+}
 
 // ---- "use up what expires first": tags and card order ----
 {

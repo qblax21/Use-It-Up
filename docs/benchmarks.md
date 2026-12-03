@@ -180,3 +180,27 @@ Prompt v4, 5 pantries, scored with the app's own `checkIngredient()` (`tests/sco
 
 **Tradeoff:** the 14b's first answer now adds pantry-external basics more often (eggs, flour or sugar for banana/zucchini baking, vanilla for French toast). The re-ask catches them, but its median answer goes from about 3 s to about 6 s. v7, a softer wording, didn't help. Options: accept it, or show the first answer while the re-ask runs. Raw: `docs/bench-raw-prompt-v6-fix2.json`, `-v7-fix2.json`.
 
+
+## Ingredient matching: fresh held-out set (2026-12-03)
+
+The old held-out cases had been used to fix the matcher, so they no longer measured it. `tests/fresh-set.js` is a new set of **40 realistic pairs**. 27 should match: plurals, brand names ("Barilla spaghetti"), packaging notes ("Goya black beans (can)"), regional names (scallion / spring onion / green onion, courgette, coriander) and a more specific pantry item (cheddar for "cheese"). 13 should not: a different food that shares a word, such as peanut butter / butter, coconut milk / milk or egg noodles / eggs, or a look-alike spelling such as pears / peas. It was written and committed before the matcher changed. `tests/fresh-set.html` scores it.
+
+| On the fresh set (one pantry item per case, no household rules) | Correct | Real matches found | False matches |
+|---|---|---|---|
+| **Before** (word-based matcher) | 34/40 | 21/27 | 0/13 |
+| **After** (normalization, fuzzy on) | **40/40** | **27/27** | **0/13** |
+| After, fuzzy off | 40/40 | 27/27 | 0/13 |
+
+**Read the "after" row with care.** The scoring page also printed the per-case results, so I saw which 6 cases the old matcher missed before writing the normalization. Every rule below is general and was developed against separate dev-set tests (`tests/matching.html`, "norm:" and "fuzzy:"). But the 40/40 is not a blind score. A truly blind check needs new pairs from real use; the household's "wrong match" fixes in More → Ingredient matches are a good source.
+
+**What changed in `match.js`**
+- **Accents** are folded: jalapeño = jalapeno, crème fraîche = creme fraiche.
+- **Synonym table:** spring onion → green onion; parmigiano (reggiano) → parmesan; prawns → shrimp; rocket → arugula; beetroot → beet; double cream → heavy cream; beef mince → ground beef; icing sugar → powdered sugar; swede → rutabaga; mangetout → snow pea; portabella → portobello. The earlier entries (scallion, cilantro, courgette, aubergine, capsicum, garbanzo, stock) remain.
+- **Two-word foods** stay one word, so they aren't a kind of their last word: cream cheese, ice cream, swiss chard.
+- **A specific pantry item counts as its category,** but only when that word is the item's main (last) word. Cheddar, feta, mozzarella and other cheeses → cheese; spaghetti, linguine and other pasta shapes → pasta; basmati and jasmine → rice; romaine and iceberg → lettuce; cremini and shiitake → mushroom. So "Tillamook sharp cheddar" covers "cheddar cheese", but "Jasmine tea" is not rice.
+- **Brand names and form words that only describe the item:** "Mission flour tortillas" covers "tortillas", because "flour" only describes the tortillas. "flour" alone still doesn't match flour tortillas, and garlic is still not garlic powder.
+- **Prep words** are ignored: seeded, pitted, cored, stemmed, florets, hearts. "chilies" and "chilis" now count as chili; "chilies" used to become "chily".
+- **Optional fuzzy match:** a word of 5+ letters may differ by one letter, if the first letter is the same ("zuchini", "brocoli"). Shorter words stay exact (beet ≠ beef). Form words still have to match exactly, so pasta ≠ tomato paste. It's on by default, with a per-phone switch under More → Ingredient matches ("Forgive one-letter typos…").
+- **Household rules still win.** A "not" rule beats a built-in category or synonym, and aliases work across the new synonyms. Rules saved before this change stored the *old* normalized words (for example "spring onion", which is now "green onion"). So the matcher now re-normalizes each rule from its original text when comparing; tests cover an old "not" rule and an old alias. Two older alias tests used "parmigiano" and "spring onions" as examples of unknown words; those are now built in, so the tests use "grana padano" and "salad onions" instead.
+
+**Checks:** `tests/matching.html` 68/68 (22 original, 14 expiry, 32 normalization and rules). Re-scoring the earlier recipe benchmarks with the new matcher left the off-list counts unchanged (v4 + one re-ask: 14b 1/45, 7b 3/45), so the new rules didn't start passing off-list ingredients.
