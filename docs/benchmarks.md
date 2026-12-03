@@ -157,3 +157,26 @@ Prompt v4, 5 pantries, scored with the app's own `checkIngredient()` (`tests/sco
 - **What's left.** The two remaining off-list ingredients were "frozen berries" and "almond milk", both in the banana/yogurt pantry, where the 7b keeps reaching for a smoothie.
 - The 14b in the same runs, still with one re-ask: 1/45 and 2/45 (noise).
 - A note on the off-list counts: the bench's Python check decides when to re-ask, while the app uses `checkIngredient()`. The scores above use `checkIngredient()`.
+
+## Use up what expires first (2026-12-03)
+
+**Before:** the prompt already listed each item with its days left, soonest first, and asked for "dishes that use up the soonest-expiring items". Nothing told the model *which* items were urgent, and the cards were shown in the model's order.
+
+**Now**
+- The prompt adds a line naming what expires within 3 days: *Use up first (these expire within 3 days): Spinach (tomorrow), Bread (in 2 days), Milk (in 3 days). Build each dish around at least one of them.* It names only pantry items, so it can't tempt the model into adding foods; see "Recipe prompt" above.
+- The recipe cards are sorted by how many of those items each recipe uses, most first. Ties keep the model's order. Each card that uses any shows a **⏰ uses 2 expiring items** tag; hover it to see which ones. The count goes through `checkIngredient`'s matching, including the household's rules. When an ingredient could be two pantry items, the one that expires sooner counts.
+- Tests: `tests/matching.html`, "expiry:" (14 checks). They show the card order before sorting (model order) and after, the tag text, the 3-day window, expired items, duplicates and household aliases.
+
+**Benchmark** (5 pantries × 3 runs, with the re-asks, scored by `tests/score-bench.html`). "Expiring" means used items that expire within 3 days.
+
+| Prompt | Model | Recipes using ≥1 expiring item | Expiring items per recipe | Off-list (final) | Extra asks / 15 | Median answer |
+|---|---|---|---|---|---|---|
+| v4 (before) | 14b | 45/45 | 1.84 | 2/45 | 3 | 3.0 s |
+| **v6 (now in the app)** | 14b | 45/45 | **2.09** | 3/45 | 8 | **5.9 s** |
+| v7 (v6 without "prefer dishes that use several") | 14b | 45/45 | 1.98 | 4/45 | 10 | 6.0 s |
+| v4 (before) | 7b | 39/45 | 1.62 | 0/45 | 4 | 1.3 s |
+| **v6 (now in the app)** | 7b | **44/45** | **1.91** | 0/45 | 1 | 1.4 s |
+| v7 | 7b | 45/45 | 1.76 | 0/45 | 7 | 2.1 s |
+
+**Tradeoff:** the 14b's first answer now adds pantry-external basics more often (eggs, flour or sugar for banana/zucchini baking, vanilla for French toast). The re-ask catches them, but its median answer goes from about 3 s to about 6 s. v7, a softer wording, didn't help. Options: accept it, or show the first answer while the re-ask runs. Raw: `docs/bench-raw-prompt-v6-fix2.json`, `-v7-fix2.json`.
+

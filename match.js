@@ -57,4 +57,24 @@ function nearItemIn(ing, items, rules, isFresh) {
   const w = words(ing), key = w.join(' '), nots = (rules || []).filter(r => r && r.kind === 'not' && r.ing === key);
   return items.find(it => isFresh(it) && words(it.name).some(x => w.includes(x)) && !nots.some(r => itemMatches(r.item.split(' '), it.name))) || null;
 }
-if (typeof module !== 'undefined') module.exports = { words, matchKey, itemMatches, isStaple, itemSatisfies, findItemIn, checkIngredientIn, nearItemIn };
+// ---- "use up what expires first" ----
+// The fresh pantry items a recipe uses that expire within `within` days, each counted once. When an ingredient could be
+// either of two items ("cheese": cheddar or parmesan), the one that expires sooner is the one it uses up.
+function expiringUsedIn(ingredients, items, rules, isFresh, daysLeftOf, within = 3) {
+  const soon = items.filter(it => isFresh(it) && daysLeftOf(it) <= within).sort((a, b) => daysLeftOf(a) - daysLeftOf(b));
+  const all = items.filter(isFresh).sort((a, b) => daysLeftOf(a) - daysLeftOf(b));
+  const out = [];
+  for (const ing of ingredients || []) {
+    const it = all.find(x => itemSatisfies(ing, x.name, rules));
+    if (it && soon.includes(it) && !out.includes(it)) out.push(it);
+  }
+  return out;
+}
+// Recipes sorted by how many soon-expiring items they use (most first; ties keep the model's order).
+// Each recipe gets .expiring = [names]. Returns a new array.
+function sortByExpiring(recs, items, rules, isFresh, daysLeftOf, within = 3) {
+  return (recs || []).map((r, k) => ({ r: { ...r, expiring: expiringUsedIn(r.ingredients, items, rules, isFresh, daysLeftOf, within).map(it => it.name) }, k }))
+    .sort((a, b) => (b.r.expiring.length - a.r.expiring.length) || (a.k - b.k)).map(x => x.r);
+}
+const expiringTag = n => n ? `uses ${n} expiring item${n > 1 ? 's' : ''}` : '';
+if (typeof module !== 'undefined') module.exports = { words, matchKey, itemMatches, isStaple, itemSatisfies, findItemIn, checkIngredientIn, nearItemIn, expiringUsedIn, sortByExpiring, expiringTag };

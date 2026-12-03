@@ -23,6 +23,10 @@ If an answer uses something that isn't in your pantry (and isn't a basic staple)
 exactly those ingredients, and keeps whichever answer sticks closer to your pantry. It does this once for the 14b, and up to
 twice when the faster 7b answered, because the 7b ignores the first reminder more often (docs/benchmarks.md).
 
+**Use up what expires first.** The AI gets each item's days left plus a "use up first" list of what expires within 3 days,
+and is asked to build each dish around those items. The recipe cards are sorted by how many of them each recipe uses, with a
+**⏰ uses 2 expiring items** tag.
+
 Recipes load in two steps: names + ingredients first (about 3 s), then **Show steps** per recipe on demand.
 The model is pre-loaded when you open the Recipes tab. If the AI's reply isn't usable JSON the app tolerates common
 formatting slips and otherwise retries once automatically.

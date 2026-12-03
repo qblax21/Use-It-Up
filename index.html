@@ -59,6 +59,7 @@ video{width:100%;border-radius:12px;background:#000}
 .ingb{font:inherit;color:inherit;background:none;border:0;padding:2px 0;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 #fixbox{position:fixed;left:0;right:0;bottom:calc(56px + var(--nav-pad));z-index:15;max-width:640px;margin:0 auto;padding:0 12px}
 .card.fix{border:2px solid var(--amber);box-shadow:0 -4px 18px rgba(0,0,0,.25)}
+.exptag{display:inline-block;background:#ffe5cc;color:#6b3400;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;margin-left:4px;vertical-align:1px}
 .gpunote{display:inline-block;background:#fff3cd;color:#5c4400;border-radius:99px;padding:3px 10px;font-size:13px;margin:4px 0}
 .syncwarn{background:#fff3cd;color:#5c4400;border-radius:10px;padding:6px 10px;margin:6px 0;font-size:13px;cursor:pointer}
 </style>
@@ -392,7 +393,8 @@ function render() {
 
 // ---------- "eat soon" reminders that don't depend on push notifications ----------
 const relDay = d => d < 0 ? 'expired' : d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`;
-const soonItems = () => items.filter(i => daysLeft(i.expires) <= 3).sort((a, b) => a.expires.localeCompare(b.expires));
+const SOON_DAYS = 3;   // "expiring soon": the Eat-soon bar, the recipe prompt's "use up first" line and the recipe tags
+const soonItems = () => items.filter(i => daysLeft(i.expires) <= SOON_DAYS).sort((a, b) => a.expires.localeCompare(b.expires));
 // Banner under the header on every tab + the app-icon badge (where the browser supports it).
 function updateSoon() {
   const el = $('soon'), soon = soonItems();
@@ -567,6 +569,7 @@ const isFresh = i => daysLeft(i.expires) >= 0;
 const checkIngredient = ing => checkIngredientIn(ing, items, rules, isFresh);
 const nearItem = ing => nearItemIn(ing, items, rules, isFresh);
 const findItem = (ing, fresh = true) => findItemIn(ing, items, rules, isFresh, fresh);
+const sortExpiring = recs => sortByExpiring(recs, items, rules, isFresh, i => daysLeft(i.expires), SOON_DAYS);
 // ---- tolerant parsing of model output ----
 const asList = v => Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\n|;|,(?![^()]*\))/).map(s => s.trim()).filter(Boolean) : [];
 const asText = v => typeof v === 'string' ? v : v && typeof v === 'object' ? (v.name || v.item || v.ingredient || v.text || v.step || v.title || '') : String(v ?? '');
@@ -630,7 +633,10 @@ function recipePrompt() {
     .map(i => `- ${i.name}${i.qty ? ' (x' + i.qty + ')' : ''}${i.leftover ? ' [cooked leftover]' : ''}: ${daysLeft(i.expires)} days left`).join('\n');
   // Wording matters (docs/benchmarks.md, "Recipe prompt"): naming foods like eggs or cheese in the rule made the models
   // either avoid them when listed, or add them when not. So the rule names no foods, and offList/fixPrompt catch the rest.
-  return `Pantry (soonest-expiring first):\n${lines}\n\nSuggest 3 simple, real dishes that use up the soonest-expiring items. All the items listed above are available to cook with, and a dish may combine several of them. For a cooked leftover, suggest how to reheat or repurpose it. Use only the listed items plus oil, salt, black pepper, water and dried spices — nothing else. Write each ingredient as just its name, without quantities, days left or notes.\n\nReply with JSON only: {"recipes":[{"name":"...","ingredients":["every ingredient, including staples"]}]}`;
+  // The "use up first" line names only pantry items (no foods from outside the list), so it can't tempt the model to add any.
+  const soon = items.filter(i => isFresh(i) && daysLeft(i.expires) <= SOON_DAYS).sort((a, b) => a.expires.localeCompare(b.expires));
+  const first = soon.length ? `\n\nUse up first (these expire within ${SOON_DAYS} days): ${soon.map(i => `${i.name} (${relDay(daysLeft(i.expires))})`).join(', ')}. Build each dish around at least one of them, and prefer dishes that use several.` : '';
+  return `Pantry (soonest-expiring first):\n${lines}${first}\n\nSuggest 3 simple, real dishes that use up the soonest-expiring items. All the items listed above are available to cook with, and a dish may combine several of them. For a cooked leftover, suggest how to reheat or repurpose it. Use only the listed items plus oil, salt, black pepper, water and dried spices — nothing else. Write each ingredient as just its name, without quantities, days left or notes.\n\nReply with JSON only: {"recipes":[{"name":"...","ingredients":["every ingredient, including staples"]}]}`;
 }
 // Ingredients the AI used that aren't in the pantry and aren't staples -> [[dish, ingredient]] (the household's match rules apply).
 const offList = recs => recs.flatMap(r => r.ingredients.filter(i => ['missing', 'similar'].includes(checkIngredient(i))).map(i => [r.name, i]));
@@ -643,7 +649,9 @@ function renderRecipes() {
     const ings = r.ingredients.map(i => [i, checkIngredient(i)]);
     const need = ings.filter(x => x[1] === 'missing' || x[1] === 'similar').map(([n, s]) => { const near = s === 'similar' && nearItem(n); return near ? `${n} (you have “${near.name}”, but a different form)` : n; });
     const expired = ings.filter(x => x[1] === 'expired').map(x => x[0]);
-    return `<div class="card"><b>${esc(r.name)}</b>
+    // recomputed on every paint so a new match fix updates the tag (the order is only set when the answer arrives)
+    const exp = expiringUsedIn(r.ingredients, items, rules, isFresh, i => daysLeft(i.expires), SOON_DAYS).map(i => i.name);
+    return `<div class="card"><b>${esc(r.name)}</b>${exp.length ? ` <span class="exptag" title="${esc(exp.join(', '))}">⏰ ${expiringTag(exp.length)}</span>` : ''}
       ${need.length ? `<div class="banner">⚠️ Not on your list — you'd need: <b>${need.map(esc).join('; ')}</b></div>` : expired.length ? '' : '<div class="muted" style="margin:6px 0">✅ Everything is in your pantry (plus basic staples).</div>'}
       ${expired.length ? `<div class="banner" style="background:#f8d7da;color:#721c24">⛔ Uses expired item: <b>${expired.map(esc).join(', ')}</b> — don't use it.</div>` : ''}
       <div class="muted">${ings.map(([n, s]) => ingBtn(n, `${icon[s]} ${n}`)).join(' · ')}</div>
@@ -770,7 +778,7 @@ async function viewRecipes() {
         reasks++;
         try { const r2 = await llmJSON(fixPrompt(prompt0, left), 400, normalizeRecipes); busyNote = busyNote || lastGpuBusy; const b2 = offList(r2.val); if (b2.length < left.length) { val = r2.val; left = b2; adjusted++; } } catch (e) { break; }
       }
-      aiRecipes = val; window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, retried, offListFirst: bad.length, offListLeft: left.length, reasks, adjusted, gpuBusy: busyNote, model: lastModel };
+      aiRecipes = sortExpiring(val); window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, retried, offListFirst: bad.length, offListLeft: left.length, reasks, adjusted, gpuBusy: busyNote, model: lastModel };
       out.innerHTML = (busyNote ? `<div class="gpunote">⚡ GPU busy – used the faster model (${esc(busyNote)})</div>` : '') + renderRecipes() + `<div class="muted" style="margin-top:8px">— ${esc(lastModel)}${retried ? ' (needed a retry)' : ''}${adjusted ? ` · re-asked ${reasks > 1 ? 'twice' : 'once'} to stick to your pantry` : ''}${lastFallbackWhy ? ' · used the fallback model because ' + esc(lastFallbackWhy) : ''}</div>`; wireSteps();
     } catch (e) {
       stopTick();

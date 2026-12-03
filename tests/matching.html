@@ -64,6 +64,33 @@ eq('base: "[cooked leftover]" tag from the AI is ignored', checkIngredientIn('ro
 eq('base: "Ground beef: 0 days left" from the AI is ignored', checkIngredientIn('Ground beef: 0 days left', [fresh('Ground beef', 0)], [], isFresh), 'have');
 eq('base: salt is a staple', checkIngredientIn('salt', [], [], isFresh), 'staple');
 
+// ---- "use up what expires first": tags and card order ----
+{
+  const days = it => it.expiresIn;
+  const pantry = [fresh('Spinach', 1), fresh('Bread', 2), fresh('Milk', 3), fresh('Eggs', 4), fresh('Cheddar cheese', 10), fresh('Old milk', -1)];
+  const recs = [   // the order the model sent them in
+    { name: 'Cheese omelette', ingredients: ['Eggs', 'Cheddar cheese', 'salt'] },
+    { name: 'French toast', ingredients: ['Bread', 'Eggs', 'Milk', 'butter'] },
+    { name: 'Spinach scramble', ingredients: ['Eggs', 'Spinach', 'Cheddar cheese'] },
+  ];
+  const names = list => list.map(r => r.name).join(' | ');
+  eq('expiry: omelette uses no item expiring within 3 days', expiringUsedIn(recs[0].ingredients, pantry, [], isFresh, days).length, 0);
+  eq('expiry: French toast uses bread + milk', expiringUsedIn(recs[1].ingredients, pantry, [], isFresh, days).map(i => i.name).join(','), 'Bread,Milk');
+  eq('expiry: 4-day eggs are not "expiring" at the default 3 days', expiringUsedIn(['eggs'], pantry, [], isFresh, days).length, 0);
+  eq('expiry: ...but are with a 4-day window', expiringUsedIn(['eggs'], pantry, [], isFresh, days, 4).length, 1);
+  eq('expiry: an expired item never counts', expiringUsedIn(['old milk'], pantry, [], isFresh, days).length, 0);
+  eq('expiry: an item named twice counts once', expiringUsedIn(['bread', 'sliced bread'], pantry, [], isFresh, days).length, 1);
+  eq('expiry: household alias rules apply ("baby greens" counts as Spinach)', expiringUsedIn(['baby greens'], pantry, [rule('alias', 'baby greens', 'Spinach')], isFresh, days).length, 1);
+  eq('expiry: before sorting, cards are in the model\'s order', names(recs), 'Cheese omelette | French toast | Spinach scramble');
+  const sorted = sortByExpiring(recs, pantry, [], isFresh, days);
+  eq('expiry: after sorting, most expiring items first (ties keep the model\'s order)', names(sorted), 'French toast | Spinach scramble | Cheese omelette');
+  eq('expiry: sorted cards carry their expiring items', sorted.map(r => r.expiring.length).join(','), '2,1,0');
+  eq('expiry: sorting doesn\'t change the input array', names(recs), 'Cheese omelette | French toast | Spinach scramble');
+  eq('expiry: tag text (plural)', expiringTag(2), 'uses 2 expiring items');
+  eq('expiry: tag text (singular)', expiringTag(1), 'uses 1 expiring item');
+  eq('expiry: no tag for 0', expiringTag(0), '');
+}
+
 const bad = results.filter(r => !r.ok);
 document.getElementById('out').innerHTML = results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.title}${r.ok ? '' : ` (got ${JSON.stringify(r.got)}, expected ${JSON.stringify(r.want)})`}</li>`).join('');
 document.getElementById('sum').textContent = bad.length ? `FAIL: ${bad.length} of ${results.length}` : `PASS: ${results.length} of ${results.length}`;

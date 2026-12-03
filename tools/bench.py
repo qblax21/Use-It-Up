@@ -44,12 +44,23 @@ RULES = {
           'plus oil, salt, black pepper, water and dried spices — nothing else. Before answering, check every ingredient: if it is neither '
           'in the list nor one of those staples, change the dish. Write each ingredient as just its name, without quantities, days left or notes.',
 }
+RULES['v6'] = RULES['v7'] = RULES['v4']   # same rules; prompt() adds the "use up first" line
 PROMPT = sys.argv[4] if len(sys.argv) > 4 else 'v4'
+
+
+def rel_day(d):
+    return 'today' if d == 0 else 'tomorrow' if d == 1 else f'in {d} days'
 
 
 def prompt(p):
     lines = '\n'.join(f'- {x[0]}{" [cooked leftover]" if len(x) > 2 else ""}: {x[1]} days left' for x in sorted(p, key=lambda x: x[1]))
-    return (f'Pantry (soonest-expiring first):\n{lines}\n\n{RULES[PROMPT]}\n\nReply with JSON only: '
+    # v6 = v4 rules + the app's "use up first" line (items expiring within 3 days); keep in step with recipePrompt() in index.html
+    soon = [x for x in sorted(p, key=lambda x: x[1]) if x[1] <= 3]
+    # v7 = the same line without "prefer dishes that use several" (v6 pushed the 14b into odd combinations that need eggs/flour)
+    first = (f'\n\nUse up first (these expire within 3 days): {", ".join(f"{x[0]} ({rel_day(x[1])})" for x in soon)}. '
+             + ('Build each dish around at least one of them, and prefer dishes that use several.' if PROMPT == 'v6' else
+                'Build each dish around at least one of them.')) if PROMPT in ('v6', 'v7') and soon else ''
+    return (f'Pantry (soonest-expiring first):\n{lines}{first}\n\n{RULES[PROMPT]}\n\nReply with JSON only: '
             '{"recipes":[{"name":"...","ingredients":["every ingredient, including staples"]}]}')
 
 

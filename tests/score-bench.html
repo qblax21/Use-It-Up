@@ -28,25 +28,28 @@ const PANTRIES = {
 const fresh = () => true;   // nothing in the bench pantries is expired
 function scoreRecipes(raw, pantry) {
   let recs; try { recs = JSON.parse(raw).recipes || []; } catch (e) { return { recipes: 0, bad: 0, offs: [] }; }
-  const items = pantry.map(([name]) => ({ name }));
+  const items = pantry.map(([name, days]) => ({ name, days }));
   const offs = [];
-  let bad = 0;
+  let bad = 0, expUsed = 0, withExp = 0;
   for (const r of recs) {
-    const o = (r.ingredients || []).map(String).filter(i => ['missing', 'similar'].includes(checkIngredientIn(i, items, [], fresh)));
+    const ings = (r.ingredients || []).map(String);
+    const o = ings.filter(i => ['missing', 'similar'].includes(checkIngredientIn(i, items, [], fresh)));
     if (o.length) { bad++; offs.push(...o); }
+    const e = expiringUsedIn(ings, items, [], fresh, it => it.days, 3).length;   // items expiring within 3 days that the dish uses
+    expUsed += e; if (e) withExp++;
   }
-  return { recipes: recs.length, bad, offs };
+  return { recipes: recs.length, bad, offs, expUsed, withExp };
 }
 window.scoreFile = async f => {
   const r = await (await fetch('../docs/' + f)).json(), out = {};
   for (const [model, d] of Object.entries(r.models)) {
-    let recipes = 0, bad = 0, asks = 0, runs = 0; const offs = [], totals = [];
+    let recipes = 0, bad = 0, asks = 0, runs = 0, expUsed = 0, withExp = 0; const offs = [], totals = [];
     for (const [p, list] of Object.entries(d.runs)) for (const x of list) {
-      const s = scoreRecipes(x.raw, PANTRIES[p]); recipes += s.recipes; bad += s.bad; offs.push(...s.offs);
+      const s = scoreRecipes(x.raw, PANTRIES[p]); recipes += s.recipes; bad += s.bad; offs.push(...s.offs); expUsed += s.expUsed; withExp += s.withExp;
       runs++; asks += x.asks || (x.retried ? 2 : 1); totals.push(x.total);
     }
     totals.sort((a, b) => a - b);
-    out[model] = { recipesWithOffList: `${bad}/${recipes}`, extraAsks: asks - runs, medianTotal: +totals[totals.length >> 1].toFixed(1), maxTotal: +totals[totals.length - 1].toFixed(1), offList: [...new Set(offs.map(o => o.toLowerCase()))] };
+    out[model] = { recipesWithOffList: `${bad}/${recipes}`, recipesUsingExpiring: `${withExp}/${recipes}`, expiringPerRecipe: +(expUsed / recipes).toFixed(2), extraAsks: asks - runs, medianTotal: +totals[totals.length >> 1].toFixed(1), maxTotal: +totals[totals.length - 1].toFixed(1), offList: [...new Set(offs.map(o => o.toLowerCase()))] };
   }
   return { file: f, prompt: r.prompt || 'v1', fix: r.fix || false, ...out };
 };
