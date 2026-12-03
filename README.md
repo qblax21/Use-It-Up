@@ -19,6 +19,10 @@ listed under **More → Ingredient matches**, where you can remove them or add n
 recipe ideas use them. The matching code is in `match.js`. Its tests are in `tests/matching.html` (open it from the site
 or any local server; the tab title shows PASS/FAIL). Server merge tests: `py tests\test_sync_server.py`.
 
+If an answer uses something that isn't in your pantry (and isn't a basic staple), the app asks the AI again, naming
+exactly those ingredients, and keeps whichever answer sticks closer to your pantry. It does this once for the 14b, and up to
+twice when the faster 7b answered, because the 7b ignores the first reminder more often (docs/benchmarks.md).
+
 Recipes load in two steps: names + ingredients first (about 3 s), then **Show steps** per recipe on demand.
 The model is pre-loaded when you open the Recipes tab. If the AI's reply isn't usable JSON the app tolerates common
 formatting slips and otherwise retries once automatically.

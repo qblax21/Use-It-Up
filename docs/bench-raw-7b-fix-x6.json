@@ -1,0 +1,818 @@
+{
+ "when": "2026-12-03 02:08",
+ "reps": 6,
+ "prompt": "v4",
+ "fix": "fix",
+ "models": {
+  "qwen2.5:7b": {
+   "cold": {
+    "first_request_s": 2.3428222998045385,
+    "load_s": 2.1650899,
+    "vram_gb": 4.635859352
+   },
+   "runs": {
+    "chicken-veg": [
+     {
+      "ttft": 0.09261339996010065,
+      "total": 1.0590023000258952,
+      "tokens": 63,
+      "tps": 65.19748110049208,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Broccoli and Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Stir-Fried Chicken with Broccoli\",\"ingredients\":[\"Chicken breast\",\"Broccoli\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.0590023000258952
+     },
+     {
+      "ttft": 0.02455920004285872,
+      "total": 1.0443404999095947,
+      "tokens": 65,
+      "tps": 63.74348835749702,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Broccoli and Bell Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Chicken and Pepper Fried Rice\",\"ingredients\":[\"Chicken breast\",\"Bell pepper\",\"Rice\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.0443404999095947
+     },
+     {
+      "ttft": 0.024656199850142002,
+      "total": 0.9638199999462813,
+      "tokens": 61,
+      "tps": 64.9399039741092,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Broccoli and Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\"]},{\"name\":\"Chicken and Pepper Omelette\",\"ingredients\":[\"Chicken breast\",\"Bell pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 0.9638199999462813
+     },
+     {
+      "ttft": 0.02271759998984635,
+      "total": 1.2784204999916255,
+      "tokens": 82,
+      "tps": 65.30482220363955,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Broccoli and Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\",\"Water\",\"Salt\",\"Black pepper\"]},{\"name\":\"Chicken and Pepper Omelette\",\"ingredients\":[\"Chicken breast\",\"Bell pepper\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.2784204999916255
+     },
+     {
+      "ttft": 0.02417690004222095,
+      "total": 1.3582977999467403,
+      "tokens": 85,
+      "tps": 63.71346033050046,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Broccoli and Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\",\"Water\",\"Salt\",\"Black pepper\"]},{\"name\":\"Stir-Fried Chicken with Peppers\",\"ingredients\":[\"Chicken breast\",\"Bell pepper\",\"Oil\",\"Salt\",\"Black pepper\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3582977999467403
+     },
+     {
+      "ttft": 0.02520220004953444,
+      "total": 1.3580575999803841,
+      "tokens": 86,
+      "tps": 64.51946874969522,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Chicken and Broccoli Stir-Fry\",\"ingredients\":[\"Chicken breast\",\"Broccoli\",\"Bell pepper\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Broccoli and Bell Pepper Soup\",\"ingredients\":[\"Broccoli\",\"Bell pepper\",\"Water\",\"Salt\",\"Black pepper\"]},{\"name\":\"Chicken Rice with Soy Sauce\",\"ingredients\":[\"Chicken breast\",\"Rice\",\"Soy sauce\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3580575999803841
+     }
+    ],
+    "breakfast": [
+     {
+      "ttft": 0.08858119999058545,
+      "total": 1.4097033001016825,
+      "tokens": 85,
+      "tps": 64.33121645789295,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Bread Soup\",\"ingredients\":[\"Spinach\",\"Bread\",\"Water\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Egg and Cheese Frittata\",\"ingredients\":[\"Eggs\",\"Cheddar cheese\",\"Oil\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Milk and Bread French Toast\",\"ingredients\":[\"Bread\",\"Milk\",\"Eggs\",\"Oil\",\"Salt\",\"Black Pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.4097033001016825
+     },
+     {
+      "ttft": 0.02376850019209087,
+      "total": 1.3327002001460642,
+      "tokens": 84,
+      "tps": 64.17401548274522,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Bread Soup\",\"ingredients\":[\"Spinach\",\"Bread\",\"Water\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Milk and Bread French Toast\",\"ingredients\":[\"Bread\",\"Milk\",\"Eggs\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Egg and Spinach Frittata\",\"ingredients\":[\"Eggs\",\"Spinach\",\"Oil\",\"Salt\",\"Black Pepper\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3327002001460642
+     },
+     {
+      "ttft": 0.023879999993368983,
+      "total": 1.4008620001841336,
+      "tokens": 88,
+      "tps": 63.905605610912176,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Bread Soup\",\"ingredients\":[\"Spinach\",\"Bread\",\"Water\",\"Oil\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Egg and Spinach Frittata\",\"ingredients\":[\"Spinach\",\"Eggs\",\"Oil\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Bread and Milk Pudding\",\"ingredients\":[\"Bread\",\"Milk\",\"Eggs\",\"Oil\",\"Salt\",\"Black Pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.4008620001841336
+     },
+     {
+      "ttft": 0.025100399972870946,
+      "total": 1.3710733000189066,
+      "tokens": 86,
+      "tps": 63.89192458078354,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Bread Frittata\",\"ingredients\":[\"Spinach\",\"Bread\",\"Eggs\"]},{\"name\":\"Milk and Spinach Soup\",\"ingredients\":[\"Spinach\",\"Milk\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Cheesy Spinach Bread Pudding\",\"ingredients\":[\"Spinach\",\"Bread\",\"Cheddar cheese\",\"Eggs\",\"Milk\",\"Salt\",\"Black Pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3710733000189066
+     },
+     {
+      "ttft": 0.025679799960926175,
+      "total": 1.0569044998846948,
+      "tokens": 65,
+      "tps": 63.02779725899653,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Cheese Omelette\",\"ingredients\":[\"Spinach\",\"Cheddar cheese\"]},{\"name\":\"Bread and Milk Pudding\",\"ingredients\":[\"Bread\",\"Milk\"]},{\"name\":\"Egg and Spinach Frittata\",\"ingredients\":[\"Eggs\",\"Spinach\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.0569044998846948
+     },
+     {
+      "ttft": 0.02400749991647899,
+      "total": 1.3745917999185622,
+      "tokens": 87,
+      "tps": 64.41719835536229,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Spinach and Bread Soup\",\"ingredients\":[\"Spinach\",\"Bread\",\"Water\",\"Oil\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Egg and Spinach Frittata\",\"ingredients\":[\"Spinach\",\"Eggs\",\"Oil\",\"Salt\",\"Black Pepper\"]},{\"name\":\"Milk and Bread French Toast\",\"ingredients\":[\"Bread\",\"Milk\",\"Eggs\",\"Oil\",\"Salt\",\"Black Pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3745917999185622
+     }
+    ],
+    "leftovers": [
+     {
+      "ttft": 0.09811570006422698,
+      "total": 1.1956285000778735,
+      "tokens": 69,
+      "tps": 62.87124788492922,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potato and Chicken Bake\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\",\"onion\",\"carrots\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]},{\"name\":\"Chicken and Mashed Potato Skillet\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.1956285000778735
+     },
+     {
+      "ttft": 0.0252830998506397,
+      "total": 1.1086048998404294,
+      "tokens": 69,
+      "tps": 63.6915629909558,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potato and Chicken Bake\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\",\"onion\",\"carrots\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]},{\"name\":\"Chicken and Mashed Potato Skillet\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.1086048998404294
+     },
+     {
+      "ttft": 0.024549799971282482,
+      "total": 0.9423723998479545,
+      "tokens": 59,
+      "tps": 64.28366748128964,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potatoes with Roast Chicken\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]},{\"name\":\"Leftover Roast Chicken Salad\",\"ingredients\":[\"roast chicken\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 0.9423723998479545
+     },
+     {
+      "ttft": 0.021985200000926852,
+      "total": 1.1875471000093967,
+      "tokens": 74,
+      "tps": 63.49184558783153,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potato and Roast Chicken Soup\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\",\"carrots\",\"onion\"]},{\"name\":\"Roast Chicken and Mashed Potato Bake\",\"ingredients\":[\"roast chicken\",\"mashed potatoes\",\"onion\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.1875471000093967
+     },
+     {
+      "ttft": 0.02670889999717474,
+      "total": 0.9403584999963641,
+      "tokens": 59,
+      "tps": 64.57452502153397,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potatoes with Roast Chicken\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]},{\"name\":\"Leftover Roast Chicken Salad\",\"ingredients\":[\"roast chicken\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 0.9403584999963641
+     },
+     {
+      "ttft": 0.03333749994635582,
+      "total": 0.9467680000234395,
+      "tokens": 59,
+      "tps": 64.59283523134089,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Mashed Potatoes with Roast Chicken\",\"ingredients\":[\"mashed potatoes\",\"roast chicken\"]},{\"name\":\"Carrot and Onion Soup\",\"ingredients\":[\"carrots\",\"onion\"]},{\"name\":\"Leftover Roast Chicken Salad\",\"ingredients\":[\"roast chicken\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 0.9467680000234395
+     }
+    ],
+    "pasta": [
+     {
+      "ttft": 0.0967832999303937,
+      "total": 1.3305722998920828,
+      "tokens": 78,
+      "tps": 63.218553835056305,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Tomato and Ground Beef Stir-Fry\",\"ingredients\":[\"Ground beef\",\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Garlic Pasta\",\"ingredients\":[\"Pasta\",\"Garlic\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Parmesan Tomato Soup\",\"ingredients\":[\"Tomato\",\"Parmesan\",\"Oil\",\"Water\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3305722998920828
+     },
+     {
+      "ttft": 0.024525699904188514,
+      "total": 1.3529149000532925,
+      "tokens": 83,
+      "tps": 62.48235626235061,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Beef and Tomato Skewers\",\"ingredients\":[\"Ground beef\",\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Tomato Garlic Pasta\",\"ingredients\":[\"Tomato\",\"Garlic\",\"Pasta\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Parmesan Garlic Beef\",\"ingredients\":[\"Ground beef\",\"Garlic\",\"Parmesan\",\"Oil\",\"Salt\",\"Black pepper\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.3529149000532925
+     },
+     {
+      "ttft": 0.02436990011483431,
+      "total": 1.2264682000968605,
+      "tokens": 77,
+      "tps": 64.0550507407509,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Tomato and Ground Beef Stir-Fry\",\"ingredients\":[\"Ground beef\",\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Garlic Parmesan Pasta\",\"ingredients\":[\"Pasta\",\"Parmesan\",\"Garlic\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Tomato Soup\",\"ingredients\":[\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.2264682000968605
+     },
+     {
+      "ttft": 0.024356199894100428,
+      "total": 1.048919500084594,
+      "tokens": 64,
+      "tps": 62.463217460811656,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Beef and Tomato Skewers\",\"ingredients\":[\"Ground beef\",\"Tomato\"]},{\"name\":\"Garlic Parmesan Pasta\",\"ingredients\":[\"Garlic\",\"Parmesan\",\"Pasta\"]},{\"name\":\"Tomato and Ground Beef Stir-Fry\",\"ingredients\":[\"Ground beef\",\"Tomato\"]}] }",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.048919500084594
+     },
+     {
+      "ttft": 0.02458269987255335,
+      "total": 1.2470895999576896,
+      "tokens": 77,
+      "tps": 62.97759715112251,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Tomato and Ground Beef Stir-Fry\",\"ingredients\":[\"Ground beef\",\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Garlic Parmesan Pasta\",\"ingredients\":[\"Pasta\",\"Garlic\",\"Parmesan\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Tomato Soup\",\"ingredients\":[\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.2470895999576896
+     },
+     {
+      "ttft": 0.024255799828097224,
+      "total": 1.247790299821645,
+      "tokens": 77,
+      "tps": 62.944340036769304,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Tomato and Ground Beef Stir-Fry\",\"ingredients\":[\"Ground beef\",\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Garlic Parmesan Pasta\",\"ingredients\":[\"Pasta\",\"Parmesan\",\"Garlic\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Tomato Soup\",\"ingredients\":[\"Tomato\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [],
+      "asks": 1,
+      "retried": false,
+      "first_off_list": [],
+      "first_total": 1.247790299821645
+     }
+    ],
+    "odd-mix": [
+     {
+      "ttft": 0.10881300014443696,
+      "total": 3.7671811000909656,
+      "tokens": 102,
+      "tps": 63.13807368213199,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Pancakes\",\"ingredients\":[\"Banana\",\"Tortillas\",\"Oil\",\"Salt\",\"Black Pepper\",\"Water\",\"Dried Spices\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Salt\",\"Black Pepper\",\"Water\",\"Dried Spices\"]},{\"name\":\"Greek Yogurt and Tortilla Soup\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Oil\",\"Salt\",\"Black Pepper\",\"Water\",\"Dried Spices\"]}]}",
+      "off_list": [],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Egg"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Egg"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Parmesan Cheese"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Bell Pepper"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Onion"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Tomato"
+       ]
+      ],
+      "first_total": 2.0429017001297325
+     },
+     {
+      "ttft": 0.09520359989255667,
+      "total": 3.4101036000065506,
+      "tokens": 97,
+      "tps": 63.509647901202555,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Yogurt Smoothie\",\"ingredients\":[\"Banana\",\"Greek yogurt\",\"Water\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]},{\"name\":\"Greek Yogurt and Tortilla Soup\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Water\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]}]}",
+      "off_list": [],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Egg"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Egg"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Baking Powder"
+       ],
+       [
+        "Greek Yogurt and Tortilla Soup",
+        "Onion"
+       ],
+       [
+        "Greek Yogurt and Tortilla Soup",
+        "Garlic"
+       ],
+       [
+        "Greek Yogurt and Tortilla Soup",
+        "Tomato"
+       ]
+      ],
+      "first_total": 1.7876295000314713
+     },
+     {
+      "ttft": 0.11197909992188215,
+      "total": 3.425447399728,
+      "tokens": 83,
+      "tps": 62.46683801144724,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Yogurt Smoothie\",\"ingredients\":[\"Banana\",\"Greek yogurt\",\"Water\",\"Dried vanilla\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Greek Yogurt Tortilla Soup\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Black beans\",\"Water\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [
+       [
+        "Banana Yogurt Smoothie",
+        "Dried vanilla"
+       ]
+      ],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Egg"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Egg"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Bread Crumbs"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Onion"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Bell Pepper"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Garlic"
+       ]
+      ],
+      "first_total": 1.9847880997695029
+     },
+     {
+      "ttft": 0.10973159992136061,
+      "total": 3.559312199940905,
+      "tokens": 98,
+      "tps": 63.14131929276568,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Yogurt Smoothie\",\"ingredients\":[\"Banana\",\"Greek yogurt\",\"Water\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]},{\"name\":\"Greek Yogurt and Tortilla Soup\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Water\",\"Oil\",\"Salt\",\"Black pepper\",\"Dried spices\"]}]}",
+      "off_list": [],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Eggs"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Eggs"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Bread Crumbs"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Bell Peppers"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Onions"
+       ],
+       [
+        "Greek Yogurt and Tortilla Bake",
+        "Garlic"
+       ]
+      ],
+      "first_total": 1.897542899940163
+     },
+     {
+      "ttft": 0.09719109977595508,
+      "total": 3.362308399984613,
+      "tokens": 82,
+      "tps": 62.247451839829715,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Yogurt Smoothie\",\"ingredients\":[\"Banana\",\"Greek yogurt\",\"Water\",\"Dried vanilla\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Salt\",\"Black pepper\"]},{\"name\":\"Greek Yogurt and Tortilla Skillet\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [
+       [
+        "Banana Yogurt Smoothie",
+        "Dried vanilla"
+       ]
+      ],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Egg"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Egg"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Bread Crumbs"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Onion"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Bell Pepper"
+       ],
+       [
+        "Greek Yogurt and Tortilla Skillet",
+        "Garlic"
+       ]
+      ],
+      "first_total": 1.9477511001750827
+     },
+     {
+      "ttft": 0.11119360011070967,
+      "total": 3.469854600029066,
+      "tokens": 94,
+      "tps": 64.20914146913248,
+      "valid_json": true,
+      "usable": true,
+      "done_reason": "stop",
+      "raw": "{\"recipes\":[{\"name\":\"Banana Smoothie\",\"ingredients\":[\"Banana\",\"Greek yogurt\",\"Water\",\"Frozen berries\",\"Vanilla extract\"]},{\"name\":\"Zucchini Fritters\",\"ingredients\":[\"Zucchini\",\"Tortillas\",\"Oil\",\"Eggs\",\"Salt\",\"Black pepper\"]},{\"name\":\"Greek Yogurt and Tortilla Breakfast Tacos\",\"ingredients\":[\"Greek yogurt\",\"Tortillas\",\"Black beans\",\"Chopped tomatoes\",\"Oil\",\"Salt\",\"Black pepper\"]}]}",
+      "off_list": [
+       [
+        "Banana Smoothie",
+        "Frozen berries"
+       ],
+       [
+        "Banana Smoothie",
+        "Vanilla extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Eggs"
+       ],
+       [
+        "Greek Yogurt and Tortilla Breakfast Tacos",
+        "Chopped tomatoes"
+       ]
+      ],
+      "asks": 2,
+      "retried": true,
+      "first_off_list": [
+       [
+        "Banana Bread",
+        "Flour"
+       ],
+       [
+        "Banana Bread",
+        "Sugar"
+       ],
+       [
+        "Banana Bread",
+        "Baking Powder"
+       ],
+       [
+        "Banana Bread",
+        "Baking Soda"
+       ],
+       [
+        "Banana Bread",
+        "Eggs"
+       ],
+       [
+        "Banana Bread",
+        "Butter"
+       ],
+       [
+        "Banana Bread",
+        "Vanilla Extract"
+       ],
+       [
+        "Zucchini Fritters",
+        "Eggs"
+       ],
+       [
+        "Zucchini Fritters",
+        "Flour"
+       ],
+       [
+        "Zucchini Fritters",
+        "Breadcrumbs"
+       ],
+       [
+        "Greek Yogurt and Tortilla Breakfast Tacos",
+        "Chopped Onion"
+       ],
+       [
+        "Greek Yogurt and Tortilla Breakfast Tacos",
+        "Chopped Tomatoes"
+       ]
+      ],
+      "first_total": 1.8946901999879628
+     }
+    ]
+   }
+  }
+ }
+}

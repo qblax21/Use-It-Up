@@ -141,3 +141,19 @@ In the browser, the app's check returned "QuickTurnSimDemo is using 93% of the G
 - **Two phones at once** can make Ollama swap models back and forth if one sees "busy" and the other doesn't. Both ask the same proxy within 8 s of each other, so in practice they agree.
 - **The 7b on the CPU isn't worth it.** It's slower than the 14b on a busy GPU (8–11 s vs 7 s), and its first load takes 20–30 s.
 - The 7b has to load from disk (about 45 s) if Windows has dropped it from its file cache. That's still better than minutes of slow 14b output, but the first "busy" answer of the day can be slow.
+
+## 7B fallback: a second re-ask (2026-12-03)
+
+The re-ask already applied to every answer, whichever model gave it (`offList()` runs on the final answer). But the 7b ignored the first reminder more often than the 14b, so the app now allows a **second re-ask, only when the 7b answered**. It still keeps whichever answer has the fewest off-list ingredients. The 14b keeps one re-ask.
+
+Prompt v4, 5 pantries, scored with the app's own `checkIngredient()` (`tests/score-bench.html`). Raw files: `docs/bench-raw-prompt-v4-fix.json`, `-fix2.json`, `bench-raw-7b-fix-x6.json`, `bench-raw-7b-fix2-x6.json`.
+
+| qwen2.5:7b | Recipes with an off-list ingredient | Per 45 recipes | Answers needing a 2nd re-ask | Median answer | Slowest |
+|---|---|---|---|---|---|
+| **Before:** one re-ask | 3/45 + 5/90 = **8/135** | 2.7 | — | 1.3–1.6 s | 5.4 s |
+| **After:** two re-asks (7b only) | 0/45 + 2/90 = **2/135** | **0.7** | 3 of 45 runs (7%) | 1.3 s | 5.3 s |
+
+- **Latency.** A second re-ask adds about **1.3 s** when it happens: two asks take 3.3–3.5 s, three take 4.6–5.3 s. Averaged over all answers that's +0.15 s; the median is unchanged.
+- **What's left.** The two remaining off-list ingredients were "frozen berries" and "almond milk", both in the banana/yogurt pantry, where the 7b keeps reaching for a smoothie.
+- The 14b in the same runs, still with one re-ask: 1/45 and 2/45 (noise).
+- A note on the off-list counts: the bench's Python check decides when to re-ask, while the app uses `checkIngredient()`. The scores above use `checkIngredient()`.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Use It Up: benchmark scorer</title>
+<style>
+  :root { --bg: #fff; --ink: #222; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161814; --ink: #eee; } }
+  body { font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 16px; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<p>Scores <code>docs/bench-raw*.json</code> with the app's own ingredient checker (match.js), the same check that draws the ⚠️ marks.
+Usage: <code>tests/score-bench.html?f=bench-raw-prompt-v4-fix.json,another.json</code></p>
+<pre id="out">Scoring…</pre>
+<script src="../match.js"></script>
+<script>
+// Same pantries as tools/bench.py (days left). Leftovers are tagged as in the app's prompt.
+const PANTRIES = {
+  'chicken-veg': [['Chicken breast', 1], ['Broccoli', 2], ['Rice', 60], ['Bell pepper', 3], ['Soy sauce', 90]],
+  'breakfast': [['Eggs', 4], ['Spinach', 1], ['Cheddar cheese', 10], ['Bread', 2], ['Milk', 3]],
+  'leftovers': [['Leftovers: roast chicken', 2], ['Leftovers: mashed potatoes', 1], ['Carrots', 6], ['Onion', 20]],
+  'pasta': [['Pasta', 120], ['Tomato', 1], ['Garlic', 15], ['Ground beef', 0], ['Parmesan', 20]],
+  'odd-mix': [['Tortillas', 5], ['Black beans', 200], ['Banana', 1], ['Greek yogurt', 4], ['Zucchini', 2]],
+};
+const fresh = () => true;   // nothing in the bench pantries is expired
+function scoreRecipes(raw, pantry) {
+  let recs; try { recs = JSON.parse(raw).recipes || []; } catch (e) { return { recipes: 0, bad: 0, offs: [] }; }
+  const items = pantry.map(([name]) => ({ name }));
+  const offs = [];
+  let bad = 0;
+  for (const r of recs) {
+    const o = (r.ingredients || []).map(String).filter(i => ['missing', 'similar'].includes(checkIngredientIn(i, items, [], fresh)));
+    if (o.length) { bad++; offs.push(...o); }
+  }
+  return { recipes: recs.length, bad, offs };
+}
+window.scoreFile = async f => {
+  const r = await (await fetch('../docs/' + f)).json(), out = {};
+  for (const [model, d] of Object.entries(r.models)) {
+    let recipes = 0, bad = 0, asks = 0, runs = 0; const offs = [], totals = [];
+    for (const [p, list] of Object.entries(d.runs)) for (const x of list) {
+      const s = scoreRecipes(x.raw, PANTRIES[p]); recipes += s.recipes; bad += s.bad; offs.push(...s.offs);
+      runs++; asks += x.asks || (x.retried ? 2 : 1); totals.push(x.total);
+    }
+    totals.sort((a, b) => a - b);
+    out[model] = { recipesWithOffList: `${bad}/${recipes}`, extraAsks: asks - runs, medianTotal: +totals[totals.length >> 1].toFixed(1), maxTotal: +totals[totals.length - 1].toFixed(1), offList: [...new Set(offs.map(o => o.toLowerCase()))] };
+  }
+  return { file: f, prompt: r.prompt || 'v1', fix: r.fix || false, ...out };
+};
+(async () => {
+  const files = (new URLSearchParams(location.search).get('f') || 'bench-raw.json').split(',');
+  window.scores = await Promise.all(files.map(scoreFile));
+  document.getElementById('out').textContent = JSON.stringify(window.scores, null, 1);
+  document.title = 'scored ' + files.length;
+})();
+</script>
+</body>
+</html>

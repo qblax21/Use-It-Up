@@ -86,7 +86,8 @@ def run(model, text):
             'valid_json': valid, 'usable': usable, 'done_reason': fin.get('done_reason'), 'raw': out}
 
 
-FIX = len(sys.argv) > 5 and sys.argv[5] == 'fix'   # mimic the app's one corrective retry for off-list ingredients
+FIX = len(sys.argv) > 5 and sys.argv[5] in ('fix', 'fix2')   # mimic the app's corrective re-ask for off-list ingredients
+FIX2 = len(sys.argv) > 5 and sys.argv[5] == 'fix2'           # ...plus a second re-ask for the 7b
 STAPLE = re.compile(r'\b(oil|salt|pepper|water|spices?|garlic powder|onion powder|paprika|cumin|oregano|thyme|basil|cinnamon|chili|herbs?|turmeric|nutmeg|rosemary|cayenne)\b', re.I)
 
 
@@ -111,16 +112,22 @@ def fix_prompt(text, bad):   # keep in step with index.html (fixPrompt)
 
 
 def run_fixed(model, p):
+    """The app's flow: ask, then re-ask naming any off-list ingredients. 'fix2' allows a second re-ask, only for the 7b
+    (it ignores the first one more often). Keeps whichever answer has the fewest off-list ingredients."""
     text = prompt(p); a = run(model, text); a['off_list'] = off_list(a['raw'], p)
-    if FIX and a['off_list']:
-        b = run(model, fix_prompt(text, a['off_list'])); b['off_list'] = off_list(b['raw'], p)
-        best = b if b['usable'] and len(b['off_list']) < len(a['off_list']) else a
-        best = dict(best, total=a['total'] + b['total'], retried=True, first_off_list=a['off_list'])
-        return best
-    return a
+    rounds = (2 if FIX2 and '7b' in model else 1) if FIX else 0
+    best, total, asks = a, a['total'], 1
+    for _ in range(rounds):
+        if not best['off_list']:
+            break
+        b = run(model, fix_prompt(text, best['off_list'])); b['off_list'] = off_list(b['raw'], p)
+        total += b['total']; asks += 1
+        if b['usable'] and len(b['off_list']) < len(best['off_list']):
+            best = b
+    return dict(best, total=total, asks=asks, retried=asks > 1, first_off_list=a['off_list'], first_total=a['total'])
 
 
-results = {'when': time.strftime('%Y-%m-%d %H:%M'), 'reps': REPS, 'prompt': PROMPT, 'fix': FIX, 'models': {}}
+results = {'when': time.strftime('%Y-%m-%d %H:%M'), 'reps': REPS, 'prompt': PROMPT, 'fix': sys.argv[5] if FIX else False, 'models': {}}
 for model in MODELS:
     unload_all()
     t0 = time.perf_counter()
