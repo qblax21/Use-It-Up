@@ -28,7 +28,11 @@ formatting slips and otherwise retries once automatically.
 Recipe ideas and shelf-life estimates use [Ollama](https://ollama.com) on your own computer.
 No API key, nothing leaves your network. Defaults: `http://localhost:11434`, main model `qwen2.5:14b`,
 fallback `qwen2.5:7b`. Replies are streamed. If the main model errors, runs out of memory, or sends no first
-word within 15 s (when it's already loaded in GPU memory), the app retries once with the fallback. A model that still
+word within 4 s (when it's already loaded in GPU memory), the app retries once with the fallback.
+**Busy GPU:** when another program (a game, a sim) is using at least 50% of the PC's GPU, the app skips the 14b and
+answers with the 7b straight away, with a small "⚡ GPU busy – used the faster model" note. It asks the proxy below
+(`/useitup/gpu`, which reads Windows' per-process GPU counters via `tools/gpu_watch.py`). You can switch this off or change the
+threshold under More → AI helper. A model that still
 has to be loaded from disk gets 150 extra seconds first, because qwen2.5:14b takes about 2 minutes to load from the D: hard
 disk and switching to a fallback that is also cold would be slower. Meanwhile the app shows **AI warming up…**. Requests
 use a 2048-token context window and ask Ollama to keep the model loaded for 4 hours. The model is also pre-loaded when you

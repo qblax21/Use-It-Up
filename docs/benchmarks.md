@@ -96,3 +96,48 @@ The models stay on D:. All measurements below are of qwen2.5:14b with `num_ctx` 
 - That's fine for browsing and video. Anything else that wants the GPU while the model is loaded (games, Demucs, other AI tools) will be short of memory and may fail or crawl. To free the GPU: `ollama stop qwen2.5:14b` (it reloads at the next use or the next warm-up time).
 - The 14b and 7b **can't both be in GPU memory** (9.1 + 4.6 GB > 12 GB). Using the fallback evicts the 14b, so the next 14b request is cold again. That's another reason to wait for the 14b rather than fall back quickly.
 - **Why 4h and not `-1` (forever):** `-1` would make cold starts disappear, but it would hold 9 GB of GPU memory permanently. 4 h plus the meal-time reloads covers the times the app is actually used. If you'd rather never wait, set "Keep model loaded for" to `-1` in More → AI helper, and reinstall the preloader with `-KeepAlive -1`.
+
+## Busy GPU (2026-12-03)
+
+**The problem.** Recipe answers got slow while another program, such as QuickTurnSimDemo, was using the GPU. The model stays in GPU memory, so it isn't paging. But the sim competes for compute, so the 14b's tokens/s collapses. The first token still arrives in about 0.1 s, which means a "first token later than 4 s" rule alone almost never fires.
+
+**What the app does now**
+- **Busy-GPU check.** Before each AI request, the app asks the proxy at `GET /useitup/gpu`. The proxy answers from `tools/gpu_watch.py`, which reads Windows' per-process GPU counters (`\GPU Engine(*)\Utilization Percentage`) every 2 s and averages them over 10 s. GPU memory totals come from NVML.
+  - If another program is using **≥ 50%** of the GPU, or other programs hold **≥ 3 GB** of GPU memory, the request goes straight to **qwen2.5:7b**.
+  - The answer then shows **⚡ GPU busy – used the faster model (QuickTurnSimDemo is using 93% of the GPU)**.
+  - The Recipes tab's warm-up loads the 7b instead of the 14b while the GPU is busy.
+- **First-token rule.** The default went from 15 s to **4 s** once the model is loaded, as asked. A cold model still gets the 150 s load allowance.
+- **No proxy / not Windows.** Without the proxy's counters, the app falls back on speed. If a 14b answer ran below 15 tokens/s, the next 3 minutes of requests use the 7b.
+- **Settings.** All of this is configurable under More → AI helper: on/off and the busy percentage. `firstToken`, `gpuBusyVramMb` and `slowTps` are in the saved settings. Diagnostics has a new step: "GPU not busy with other programs".
+
+**Proxy bug found along the way (fixed).** `ollama-proxy.py` read Ollama's stream in 8 KB blocks (`resp.read(8192)` waits for the full 8 KB). So through Tailscale, phones saw the first word only after about 70 tokens.
+
+| First token, breakfast prompt, 14b warm | Direct to Ollama | Old proxy | Fixed proxy (`read1`) |
+|---|---|---|---|
+| Sim running | 0.04 s | **4.95 s** | **0.11 s** |
+
+The old proxy also kept Ollama generating after a phone gave up, for example on a first-token timeout. The fixed proxy closes the Ollama connection, and Ollama logs `cancel task` and stops. During testing, leftover connections from the old proxy left Ollama waiting to evict the 14b: a 7b request sat for 5 minutes until the 14b was unloaded by hand. With the fixed proxy, switching after a cancelled 14b request took 17–18 s for a 200-token answer, of which 3.4 s was the 7b load.
+
+**Benchmark** (`tools/gpu-bench.py`, raw: `docs/gpu-bench.jsonl`). Breakfast pantry, app prompt v4, 3 runs per case. Each case starts with only the 14b loaded. The first 7b run includes switching models.
+
+| Recipe answer (total) | Sim off | Sim normal (≈ 40% GPU) | Sim render-bench High, looped (70–93% GPU) |
+|---|---|---|---|
+| qwen2.5:14b | **2.7–2.9 s** (34.6 tok/s) | 3.4–3.6 s (28.5 tok/s) | **6.8–7.4 s** (13.5 tok/s) |
+| qwen2.5:7b on GPU, 1st (switch) | 4.4 s (2.9 s load) | 47 s (45 s load from disk) | 6.9 s (3.8 s load) |
+| qwen2.5:7b on GPU, then | 1.3 s (65 tok/s) | 1.6 s (54 tok/s) | **1.5–2.6 s** (31–62 tok/s) |
+| qwen2.5:7b on CPU (keeps 14b loaded) | 9 s (9 tok/s), 1st 29 s | 7–10 s, 1st 44 s | 8–11 s, 1st 35 s |
+
+**End to end through the fixed proxy** with the app's decision rule, while the sim render-bench was looping (a heavier stretch than the table above):
+
+| Busy check | Model used | Recipe answer |
+|---|---|---|
+| Off | 14b | 11.4 s, 9.3 s (9–10 tok/s) |
+| On (sim at 52–93%) | 7b + note | 1st: 110 s (waiting on the stuck 14b, see above); then **5.9 s, 5.9 s** (14 tok/s) |
+
+In the browser, the app's check returned "QuickTurnSimDemo is using 93% of the GPU" with the check on. It returned nothing with the check off, or with the threshold set to 95%. A recipe run with the model stubbed out showed the note and used `qwen2.5:7b`.
+
+**Tradeoffs**
+- **The 7b evicts the 14b.** The 14b and 7b can't share 12 GB, so the next 14b request after the sim closes loads it again. That takes about 4 s while Windows still has the file cached, and up to about 115 s from the D: disk. The preloader's 11:30 and 16:30 reloads cover meal times.
+- **Two phones at once** can make Ollama swap models back and forth if one sees "busy" and the other doesn't. Both ask the same proxy within 8 s of each other, so in practice they agree.
+- **The 7b on the CPU isn't worth it.** It's slower than the 14b on a busy GPU (8–11 s vs 7 s), and its first load takes 20–30 s.
+- The 7b has to load from disk (about 45 s) if Windows has dropped it from its file cache. That's still better than minutes of slow 14b output, but the first "busy" answer of the day can be slow.

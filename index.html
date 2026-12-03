@@ -59,6 +59,7 @@ video{width:100%;border-radius:12px;background:#000}
 .ingb{font:inherit;color:inherit;background:none;border:0;padding:2px 0;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 #fixbox{position:fixed;left:0;right:0;bottom:calc(56px + var(--nav-pad));z-index:15;max-width:640px;margin:0 auto;padding:0 12px}
 .card.fix{border:2px solid var(--amber);box-shadow:0 -4px 18px rgba(0,0,0,.25)}
+.gpunote{display:inline-block;background:#fff3cd;color:#5c4400;border-radius:99px;padding:3px 10px;font-size:13px;margin:4px 0}
 .syncwarn{background:#fff3cd;color:#5c4400;border-radius:10px;padding:6px 10px;margin:6px 0;font-size:13px;cursor:pointer}
 </style>
 </head>
@@ -166,8 +167,13 @@ setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 60
 // coldGrace: extra seconds allowed when the model isn't in GPU memory yet. The models live on a spinning disk (D:):
 // qwen2.5:14b took 112–116 s to load in testing (docs/benchmarks.md), so allow 150 s rather than fall back to the 7b.
 // keepAlive: every request resets Ollama's unload timer to this value, so it must not be shorter than the PC's preloader (4h).
-const getCfg = () => { const c = load(CKEY, {}); if (c.keepAlive === '30m') delete c.keepAlive;   // old default -> new default
-  return { url: 'http://localhost:11434', model: 'qwen2.5:14b', fallback: 'qwen2.5:7b', firstToken: 15, coldGrace: 150, overall: 300, numCtx: 2048, keepAlive: '4h', ...c }; };
+// gpuCheck: before each request, ask the PC's proxy whether another program (game, sim…) is keeping the GPU busy; if so, use the
+// fallback model. Busy = another program at >= gpuBusyUtil % of the GPU, or other programs holding >= gpuBusyVramMb of GPU memory
+// (12 GB card - 9.1 GB for the 14b). slowTps: a main-model reply slower than this marks the GPU busy for a few minutes
+// (used when the proxy can't be asked, e.g. on the PC itself). Numbers behind the defaults: docs/benchmarks.md "Busy GPU".
+const getCfg = () => { const c = load(CKEY, {}); if (c.keepAlive === '30m') delete c.keepAlive; if (c.firstToken === 15) delete c.firstToken;   // old defaults -> new
+  return { url: 'http://localhost:11434', model: 'qwen2.5:14b', fallback: 'qwen2.5:7b', firstToken: 4, coldGrace: 150, overall: 300, numCtx: 2048, keepAlive: '4h',
+    gpuCheck: true, gpuBusyUtil: 50, gpuBusyVramMb: 3000, slowTps: 15, ...c }; };
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 // ---------- dates ----------
@@ -258,10 +264,12 @@ async function llmOnce(model, prompt, max, firstSecs, json = false) {
 }
 // Loads the model into GPU memory in the background so the first real request isn't slow.
 let warmedAt = 0;
-function warm(force = false) {
+async function warm(force = false) {
   if (!force && Date.now() - warmedAt < 5 * 60e3) return;
   warmedAt = Date.now();
-  const { url, model, keepAlive, numCtx } = getCfg();
+  const c = getCfg(), { url, keepAlive, numCtx } = c;
+  // while the GPU is busy, warm the model we'll actually use; loading the 14b then would evict the 7b and crawl
+  const model = c.fallback && c.fallback !== c.model && await gpuBusy() ? c.fallback : c.model;
   loadedModels().then(l => { if (l && !l.includes(model)) setWarming(true); });   // only show "warming" if it really is cold
   fetch(url.replace(/\/+$/, '') + '/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, keep_alive: keepAlive, ...(numCtx ? { options: { num_ctx: numCtx } } : {}) }) })
     .then(r => { setWarming(false, r.ok); }).catch(() => { warmedAt = 0; setWarming(false); });
@@ -272,18 +280,49 @@ async function loadedModels() {
   try { const r = await fetch(getCfg().url.replace(/\/+$/, '') + '/api/ps', { signal: ctl.signal }); const j = await r.json(); return (j.models || []).map(m => m.name); }
   catch (e) { return null; } finally { clearTimeout(t); }
 }
-let onAiPhase = null;   // optional UI hook: called with 'loading' (model not in memory yet) or 'thinking'
+// ---- is another program keeping the PC's GPU busy? (asks the proxy's /useitup/gpu; see tools/gpu_watch.py) ----
+const gpu = { info: null, at: 0, slowUntil: 0, slowWhy: '' };
+async function gpuBusy() {   // -> '' when not busy, otherwise a short reason
+  const c = getCfg(); if (!c.gpuCheck) return '';
+  if (Date.now() - gpu.at > 8000) {
+    gpu.at = Date.now();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 1500);
+    try { const r = await fetch(c.url.replace(/\/+$/, '') + '/useitup/gpu', { signal: ctl.signal }); gpu.info = r.ok ? await r.json().catch(() => null) : null; }
+    catch (e) { gpu.info = null; } finally { clearTimeout(t); }
+  }
+  const g = gpu.info;
+  if (g && g.available) {   // the proxy knows: trust it
+    const who = g.other_name && g.other_name !== '?' ? g.other_name.replace(/\.exe$/i, '') : 'another program';
+    if (g.other_util >= c.gpuBusyUtil) return `${who} is using ${Math.round(g.other_util)}% of the GPU`;
+    if (g.other_vram_mb >= c.gpuBusyVramMb) return `other programs are using ${(g.other_vram_mb / 1024).toFixed(1)} GB of GPU memory`;
+    return '';
+  }
+  return Date.now() < gpu.slowUntil ? gpu.slowWhy : '';
+}
+let lastGpuBusy = '';
+let onAiPhase = null;   // optional UI hook: called with 'loading' (model not in memory yet), 'thinking' or 'busy' (GPU busy, using the fallback)
 // Tries the main model. A model that is already loaded must produce its first token within firstToken seconds; one that
 // still has to be loaded from disk gets coldGrace extra seconds (waiting beats switching to a fallback that is also cold).
 // On timeout / error / out of memory / missing model, retries once with the fallback model.
 async function llmCore(prompt, max = 900, json = false) {
-  const { model, fallback, firstToken, coldGrace } = getCfg();
-  lastFallbackWhy = '';
-  const loaded = await loadedModels();
+  const { model, fallback, firstToken, coldGrace, slowTps } = getCfg();
+  lastFallbackWhy = ''; lastGpuBusy = '';
+  const [loaded, busy] = await Promise.all([loadedModels(), fallback && fallback !== model ? gpuBusy() : '']);
   const grace = name => (loaded && !loaded.includes(name)) ? coldGrace : 0;
+  if (busy) {   // another program has the GPU: the 14b would crawl (13 vs 34 words/s), so go straight to the faster model
+    onAiPhase && onAiPhase('busy');
+    try { const t = await llmOnce(fallback, prompt, max, firstToken * 2 + grace(fallback), json); lastGpuBusy = busy; return t; }
+    catch (e) { if (!e.retry) throw e; }   // fallback missing / failed: try the main model as usual
+  }
   onAiPhase && onAiPhase(grace(model) ? 'loading' : 'thinking');
   if (grace(model)) setWarming(true);
-  try { const t = await llmOnce(model, prompt, max, firstToken + grace(model), json); setWarming(false, true); return t; }
+  try {
+    const t = await llmOnce(model, prompt, max, firstToken + grace(model), json); setWarming(false, true);
+    if (lastStats.tokens > 40 && lastStats.tps && lastStats.tps < slowTps) {   // remember for a few minutes that the GPU is struggling
+      gpu.slowUntil = Date.now() + 3 * 60e3; gpu.slowWhy = `the last reply ran at only ${lastStats.tps.toFixed(0)} words/s`;
+    }
+    return t;
+  }
   catch (e) {
     setWarming(false);
     if (!e.retry || !fallback || fallback === model) throw e;
@@ -467,12 +506,12 @@ function viewAdd() {
     sync(); if (!draft.name.trim()) { $('msg').textContent = 'Enter a name first.'; return; }
     if (ai.state === 'offline') { $('msg').textContent = 'AI is offline right now (it will reconnect on its own). Pick a date with the quick buttons for now.'; return; }
     $('msg').textContent = 'Asking your AI…';
-    onAiPhase = p => { if ($('msg')) $('msg').textContent = p === 'loading' ? '⏳ Warming up AI… your PC is loading the model (can take about 2 minutes the first time).' : 'Asking your AI…'; };
+    onAiPhase = p => { if ($('msg')) $('msg').textContent = p === 'busy' ? '⚡ GPU busy – asking the faster model…' : p === 'loading' ? '⏳ Warming up AI… your PC is loading the model (can take about 2 minutes the first time).' : 'Asking your AI…'; };
     try {
       const t = await llm(`How many days will "${draft.name}" stay safe to eat ${draft.leftover ? 'as a cooked leftover in the fridge' : 'when bought fresh and stored properly (in the fridge if it needs it)'}? Be conservative. Reply with only a whole number of days, nothing else.`, 20);
       const n = parseInt(t.match(/\d+/)?.[0], 10);
       if (!n || n > 400) throw new Error('No clear answer');
-      $('exp').value = draft.expires = addDays(n); $('msg').textContent = `Estimate: about ${n} days (${lastModel}). Adjust if the package says otherwise.`;
+      $('exp').value = draft.expires = addDays(n); $('msg').textContent = `Estimate: about ${n} days (${lastModel}${lastGpuBusy ? ', faster model because the GPU is busy' : ''}). Adjust if the package says otherwise.`;
     } catch (e) { if ($('msg')) $('msg').textContent = 'AI error: ' + e.message; }
     finally { onAiPhase = null; }
   };
@@ -713,6 +752,7 @@ async function viewRecipes() {
     out.textContent = 'Thinking…';
     let tick = 0; const stopTick = () => { clearInterval(tick); onAiPhase = null; };
     onAiPhase = p => { clearInterval(tick);
+      if (p === 'busy') { out.innerHTML = '<span class="gpunote">⚡ GPU busy – using the faster model…</span>'; return; }
       if (p !== 'loading') { out.textContent = 'Thinking…'; return; }
       const t0 = Date.now(), upd = () => { out.innerHTML = `<b>⏳ Warming up AI…</b><div class="muted">Your PC is loading ${esc(getCfg().model)} from its hard drive. The first use after a break can take about 2 minutes; after that answers take a few seconds. (${Math.round((Date.now() - t0) / 1000)} s)</div>`; };
       upd(); tick = setInterval(upd, 1000); };
@@ -721,13 +761,14 @@ async function viewRecipes() {
       const prompt0 = recipePrompt();
       let { val, retried } = await llmJSON(prompt0, 400, normalizeRecipes);
       stopTick();
+      let busyNote = lastGpuBusy;
       const bad = offList(val); let adjusted = false;
       if (bad.length) {   // the AI added things you don't have: ask once more, naming them (keeps the first answer if that fails)
         out.textContent = `Checking against your pantry: swapping out ${bad.length} ingredient${bad.length > 1 ? 's' : ''} you don't have…`;
-        try { const r2 = await llmJSON(fixPrompt(prompt0, bad), 400, normalizeRecipes); if (offList(r2.val).length < bad.length) { val = r2.val; adjusted = true; } } catch (e) {}
+        try { const r2 = await llmJSON(fixPrompt(prompt0, bad), 400, normalizeRecipes); busyNote = busyNote || lastGpuBusy; if (offList(r2.val).length < bad.length) { val = r2.val; adjusted = true; } } catch (e) {}
       }
-      aiRecipes = val; window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, retried, offListFirst: bad.length, adjusted };
-      out.innerHTML = renderRecipes() + `<div class="muted" style="margin-top:8px">— ${esc(lastModel)}${retried ? ' (needed a retry)' : ''}${adjusted ? ' · re-asked once to stick to your pantry' : ''}${lastFallbackWhy ? ' · used the fallback model because ' + esc(lastFallbackWhy) : ''}</div>`; wireSteps();
+      aiRecipes = val; window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, retried, offListFirst: bad.length, adjusted, gpuBusy: busyNote, model: lastModel };
+      out.innerHTML = (busyNote ? `<div class="gpunote">⚡ GPU busy – used the faster model (${esc(busyNote)})</div>` : '') + renderRecipes() + `<div class="muted" style="margin-top:8px">— ${esc(lastModel)}${retried ? ' (needed a retry)' : ''}${adjusted ? ' · re-asked once to stick to your pantry' : ''}${lastFallbackWhy ? ' · used the fallback model because ' + esc(lastFallbackWhy) : ''}</div>`; wireSteps();
     } catch (e) {
       stopTick();
       out.innerHTML = `${esc(e.message)} ${e.raw ? '<details><summary class="muted">Show raw reply</summary><div class="ai muted">' + md(e.raw) + '</div></details>' : ''}`;
@@ -799,7 +840,9 @@ function viewMore() {
     <label>Ollama address</label><input id="curl" value="${esc(getCfg().url)}" autocapitalize="off" autocorrect="off">
     <label>Main model</label><input id="cmodel" list="models" value="${esc(getCfg().model)}" autocapitalize="off" autocorrect="off"><datalist id="models"></datalist>
     <label>Fallback model (used if the main one is slow, out of memory or missing)</label><input id="cfall" list="models" value="${esc(getCfg().fallback)}" autocapitalize="off" autocorrect="off">
-    <label>Switch to fallback if no first word within (seconds)</label><input id="ctime" type="number" min="5" max="300" value="${getCfg().firstToken}">
+    <label>Switch to fallback if no first word within (seconds, once the model is loaded)</label><input id="ctime" type="number" min="1" max="300" value="${getCfg().firstToken}">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="cgpu" style="width:auto" ${getCfg().gpuCheck ? 'checked' : ''}> Use the fallback while another program keeps the PC's GPU busy</label>
+    <label>…busy means another program uses at least (% of the GPU)</label><input id="cgpuu" type="number" min="5" max="100" value="${getCfg().gpuBusyUtil}">
     <label>Context window (tokens; smaller uses less GPU memory)</label><input id="cctx" type="number" min="512" max="32768" step="512" value="${getCfg().numCtx}">
     <label>Keep model loaded for (e.g. 30m, 2h, -1 = forever)</label><input id="ckeep" value="${esc(getCfg().keepAlive)}" autocapitalize="off">
     <div class="row"><button class="b" id="csave">Save &amp; test</button><button class="b alt" id="creset">Reset</button></div>
@@ -842,9 +885,10 @@ function viewMore() {
   };
   $('csave').onclick = async () => {
     const url = $('curl').value.trim() || 'http://localhost:11434', model = $('cmodel').value.trim() || 'qwen2.5:14b';
-    const fallback = $('cfall').value.trim(), firstToken = Math.max(5, +$('ctime').value || 15);
+    const fallback = $('cfall').value.trim(), firstToken = Math.max(1, +$('ctime').value || 4);
+    const gpuCheck = $('cgpu').checked, gpuBusyUtil = Math.min(100, Math.max(5, +$('cgpuu').value || 50));
     const numCtx = Math.max(512, +$('cctx').value || 2048), keepAlive = $('ckeep').value.trim() || '30m';
-    put(CKEY, { url, model, fallback, firstToken, numCtx, keepAlive }); warmedAt = 0; $('kmsg').textContent = 'Testing…';
+    put(CKEY, { url, model, fallback, firstToken, numCtx, keepAlive, gpuCheck, gpuBusyUtil }); warmedAt = 0; gpu.at = 0; $('kmsg').textContent = 'Testing…';
     const p = await pingOllama(url);
     if (!p.ok) { $('kmsg').textContent = `Can't use ${url} — ${p.hint}`; return; }
     const names = p.models;
@@ -915,6 +959,13 @@ async function runDiagnostics() {
         if (s.ttft > cfg.firstToken && !s.loadSecs) return ['warn', detail, `Slower than your ${cfg.firstToken} s limit, so the app would switch to the fallback model. Close other programs that use the PC's GPU.`];
         return ['pass', detail];
       } catch (e) { return ['fail', e.message, 'If the model is cold, try "Load model now", wait a minute, and run the checks again.']; }
+    }],
+    ['7. GPU not busy with other programs', async () => {
+      if (!cfg.gpuCheck) return ['skip', 'The GPU-busy check is switched off (AI helper settings).'];
+      gpu.at = 0; const why = await gpuBusy(), g = gpu.info;
+      if (!g || !g.available) return ['warn', `The PC didn't report GPU use${g && g.error ? ' (' + g.error + ')' : ''}.`, 'Needs the latest tools/ollama-proxy.py and tools/gpu_watch.py on the PC (run tools\\install-proxy-autostart.ps1). Without it the app only notices a busy GPU from slow replies.'];
+      const detail = `Busiest other program: ${g.other_name || 'none'} at ${g.other_util}% · other programs' GPU memory ${(g.other_vram_mb / 1024).toFixed(1)} of ${(g.total_vram_mb / 1024).toFixed(1)} GB · Ollama ${(g.ollama_vram_mb / 1024).toFixed(1)} GB.`;
+      return why ? ['warn', detail, `Busy: ${why}. Replies use the faster model (${cfg.fallback}) until it's free.`] : ['pass', detail];
     }]
   ];
   $('diagrun').disabled = true;

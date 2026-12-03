@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:USERPROFILE 'UseItUp'
 New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'ollama-proxy.py') (Join-Path $dir 'ollama-proxy.py') -Force
+Copy-Item (Join-Path $PSScriptRoot 'gpu_watch.py') (Join-Path $dir 'gpu_watch.py') -Force   # GPU-busy check for /useitup/gpu
 
 # find pythonw.exe next to the Python that "py" / "python" resolves to
 $py = (Get-Command py.exe -ErrorAction SilentlyContinue).Source
