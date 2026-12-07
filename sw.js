@@ -1,4 +1,4 @@
-const C = 'useitup-v5';
+const C = 'useitup-v6';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './match.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))));
 self.addEventListener('fetch', e => {

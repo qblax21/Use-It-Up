@@ -773,15 +773,27 @@ async function viewRecipes() {
       stopTick();
       let busyNote = lastGpuBusy;
       const bad = offList(val); let adjusted = 0, reasks = 0, left = bad;
-      // The AI added things you don't have: ask again, naming them, and keep whichever answer has fewer. One re-ask for the
-      // 14b; the 7b fallback ignores the first one more often, so it gets a second (docs/benchmarks.md, "7B fallback").
-      for (let round = 0; left.length && round < (lastModel === getCfg().fallback ? 2 : 1); round++) {
-        out.textContent = `Checking against your pantry: swapping out ${left.length} ingredient${left.length > 1 ? 's' : ''} you don't have…`;
+      const maxRounds = lastModel === getCfg().fallback ? 2 : 1;
+      const paint = checking => {
+        aiRecipes = sortExpiring(val);
+        out.innerHTML = (busyNote ? `<div class="gpunote">⚡ GPU busy – used the faster model (${esc(busyNote)})</div>` : '')
+          + (checking ? `<div class="muted checking" style="margin-bottom:6px">⏳ Checking against your pantry: swapping out ${left.length} ingredient${left.length > 1 ? 's' : ''} you don't have… these ideas may change in a few seconds.</div>` : '')
+          + renderRecipes() + `<div class="muted" style="margin-top:8px">— ${esc(lastModel)}${retried ? ' (needed a retry)' : ''}${adjusted ? ` · re-asked ${reasks > 1 ? 'twice' : 'once'} to stick to your pantry` : ''}${lastFallbackWhy ? ' · used the fallback model because ' + esc(lastFallbackWhy) : ''}</div>`;
+        wireSteps();
+      };
+      // Show the first answer straight away; if the AI added things you don't have, ask again (naming them) in the
+      // background and swap in the better answer when it arrives (keep whichever has fewer; the original stays if the
+      // re-ask fails). One re-ask for the 14b; the 7b fallback ignores the first one more often, so it gets a second
+      // (docs/benchmarks.md, "7B fallback").
+      const firstSecs = (performance.now() - t0) / 1000;
+      paint(left.length > 0);
+      for (let round = 0; left.length && round < maxRounds; round++) {
         reasks++;
         try { const r2 = await llmJSON(fixPrompt(prompt0, left), 400, normalizeRecipes); busyNote = busyNote || lastGpuBusy; const b2 = offList(r2.val); if (b2.length < left.length) { val = r2.val; left = b2; adjusted++; } } catch (e) { break; }
+        if (left.length && round + 1 < maxRounds) paint(true);   // still off-list and another re-ask is coming
       }
-      aiRecipes = sortExpiring(val); window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, retried, offListFirst: bad.length, offListLeft: left.length, reasks, adjusted, gpuBusy: busyNote, model: lastModel };
-      out.innerHTML = (busyNote ? `<div class="gpunote">⚡ GPU busy – used the faster model (${esc(busyNote)})</div>` : '') + renderRecipes() + `<div class="muted" style="margin-top:8px">— ${esc(lastModel)}${retried ? ' (needed a retry)' : ''}${adjusted ? ` · re-asked ${reasks > 1 ? 'twice' : 'once'} to stick to your pantry` : ''}${lastFallbackWhy ? ' · used the fallback model because ' + esc(lastFallbackWhy) : ''}</div>`; wireSteps();
+      paint(false);
+      window.lastRecipeStats = { secs: (performance.now() - t0) / 1000, firstSecs, retried, offListFirst: bad.length, offListLeft: left.length, reasks, adjusted, gpuBusy: busyNote, model: lastModel };
     } catch (e) {
       stopTick();
       out.innerHTML = `${esc(e.message)} ${e.raw ? '<details><summary class="muted">Show raw reply</summary><div class="ai muted">' + md(e.raw) + '</div></details>' : ''}`;

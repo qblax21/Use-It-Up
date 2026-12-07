@@ -204,3 +204,18 @@ The old held-out cases had been used to fix the matcher, so they no longer measu
 - **Household rules still win.** A "not" rule beats a built-in category or synonym, and aliases work across the new synonyms. Rules saved before this change stored the *old* normalized words (for example "spring onion", which is now "green onion"). So the matcher now re-normalizes each rule from its original text when comparing; tests cover an old "not" rule and an old alias. Two older alias tests used "parmigiano" and "spring onions" as examples of unknown words; those are now built in, so the tests use "grana padano" and "salad onions" instead.
 
 **Checks:** `tests/matching.html` 68/68 (22 original, 14 expiry, 32 normalization and rules). Re-scoring the earlier recipe benchmarks with the new matcher left the off-list counts unchanged (v4 + one re-ask: 14b 1/45, 7b 3/45), so the new rules didn't start passing off-list ingredients.
+
+## Show the first answer while the re-ask runs (2026-12-07)
+
+**Before:** with the "use up first" line, the 14b was re-asked in 8 of 15 runs, and the recipes appeared only after the re-ask finished.
+
+**Now:** the first answer is shown as soon as it arrives. If it used ingredients that aren't in the pantry, a small line ("⏳ Checking against your pantry: swapping out N ingredients… these ideas may change") sits above the cards while the re-ask runs in the background. When it finishes, the better answer replaces the first one and the line disappears. If the re-ask fails, the first answer stays. The "use up first" instruction is unchanged.
+
+**Time to the first visible recipe** (14b, 5 pantries × 3 runs, from `docs/bench-raw-prompt-v6-fix2.json`: `first_total` vs `total`):
+
+| 14b | Median | Mean | Slowest |
+|---|---|---|---|
+| Before (shown after the re-ask) | 5.9 s | 5.1 s | 7.3 s |
+| **After (first answer shown)** | **3.4 s** | **3.4 s** | **4.3 s** |
+
+The final, checked answer still arrives at the old time. The 7b is barely affected (re-asked 1 of 15, median 1.4 s). These are model times; network time over Tailscale is added to both. Checked in the page with a stubbed Ollama: first cards at 0.38 s, swapped at 2.3 s with a 2 s re-ask; `lastRecipeStats.firstSecs` records the first-answer time.
