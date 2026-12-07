@@ -3,7 +3,12 @@ Tiny loopback-only proxy in front of Ollama.
 
 Why: Ollama (while bound to 127.0.0.1) rejects requests whose Host header isn't localhost / *.local, which is
 exactly what `tailscale serve` sends (your .ts.net name) -> HTTP 403. This proxy forwards everything to Ollama
-with the Host header rewritten to "localhost:<ollama port>". Nothing else is changed (CORS comes from Ollama itself).
+with the Host header rewritten to "localhost:<ollama port>".
+
+CORS is handled here too: the browser's Origin header is NOT passed on, so Ollama's own OLLAMA_ORIGINS allow-list can
+never answer 403 to the app (it did, on 2026-12-06, after Ollama restarted with a short list that lacked the Pages
+site), and the proxy answers preflights and adds Access-Control-Allow-Origin itself. This is no wider than before:
+the proxy only listens on 127.0.0.1 and is reached through `tailscale serve` (tailnet only).
 
 It also answers GET /useitup/gpu itself (never forwarded): how busy the GPU is with *other* programs, so the app
 can use the faster model while a game or sim is running (see gpu_watch.py, which must sit next to this file).
@@ -25,6 +30,7 @@ try:
     WATCH, WATCH_ERR = GpuWatch(), None
 except Exception as e:                     # not Windows / no GPU counters: the app then just skips the check
     WATCH, WATCH_ERR = None, str(e)
+CORS_ALLOW_HEADERS = "content-type, authorization"
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers",
        "transfer-encoding", "upgrade", "host", "content-length"}
 
@@ -34,6 +40,9 @@ class Proxy(BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def _cors(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
 
     def _gpu(self):
         try:
@@ -52,8 +61,19 @@ class Proxy(BaseHTTPRequestHandler):
     def _forward(self):
         if self.command == "GET" and self.path.split("?")[0].rstrip("/") == "/useitup/gpu":
             return self._gpu()
+        if self.command == "OPTIONS":      # preflight: answered here, never forwarded
+            self.send_response(204)
+            self._cors()
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, HEAD, PATCH, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", self.headers.get("Access-Control-Request-Headers") or CORS_ALLOW_HEADERS)
+            self.send_header("Access-Control-Max-Age", "600")
+            if self.headers.get("Access-Control-Request-Private-Network"):
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)) or None
-        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != "origin"}
         headers["Host"] = f"localhost:{UPSTREAM}"
         if body is not None:
             headers["Content-Length"] = str(len(body))
@@ -63,12 +83,9 @@ class Proxy(BaseHTTPRequestHandler):
             resp = conn.getresponse()
             self.send_response(resp.status, resp.reason)
             for k, v in resp.getheaders():
-                if k.lower() not in HOP:
+                if k.lower() not in HOP and not k.lower().startswith("access-control-"):
                     self.send_header(k, v)
-            # Chrome's "Private Network Access" rule: a public https page may call a private address only if the
-            # preflight says so. Harmless for other browsers.
-            if self.command == "OPTIONS" and self.headers.get("Access-Control-Request-Private-Network"):
-                self.send_header("Access-Control-Allow-Private-Network", "true")
+            self._cors()
             self.end_headers()
             self.wfile.flush()
             # read1 hands over whatever has arrived (read(n) would wait for n bytes, holding back the first ~70 tokens).
